@@ -14,6 +14,8 @@ struct PilotInput
     float roll;
     float yaw;
     float throttleRate;
+    bool throttleAbsolute;
+    float throttle;
     bool fire;
 
     PilotInput()
@@ -21,6 +23,8 @@ struct PilotInput
         , roll(0.f)
         , yaw(0.f)
         , throttleRate(0.f)
+        , throttleAbsolute(false)
+        , throttle(0.f)
         , fire(false)
     {
     }

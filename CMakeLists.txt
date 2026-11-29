@@ -54,6 +54,7 @@ add_library(yeager_core STATIC
     src/MissionScript.cpp
     src/Points.cpp
     src/Skirmish.cpp
+    src/StickConfig.cpp
 )
 target_include_directories(yeager_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 

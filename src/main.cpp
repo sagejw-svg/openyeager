@@ -39,7 +39,7 @@ void printHelp()
         << "starts a one-bandit fight. With a DOS v1.0 folder, the first easy\n"
         << "historic mission that names an opponent is loaded from the libraries.\n\n"
         << "Keyboard: S/Down stick back, W/Up stick forward, A/D roll, Q/E rudder,\n"
-        << "Z/X throttle, Space guns, C camera, P pause, R reset, M drill, H help.\n"
+        << "Z/X throttle, Space guns, C camera, P pause, R reset, M drill, F2 stick, H help.\n"
         << "Gamepad: left stick pitch/roll, right stick rudder, triggers throttle,\n"
         << "A fire, Y camera, X help, B reset, Start pause, Back quit.\n";
 }

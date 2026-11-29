@@ -1,10 +1,12 @@
 #pragma once
 
 #include "FlightModel.h"
+#include "StickConfig.h"
 
 #include <SDL3/SDL.h>
 
 #include <string>
+#include <vector>
 
 namespace yeager
 {
@@ -15,6 +17,7 @@ public:
     Input();
     ~Input();
 
+    void loadStickConfig(const std::filesystem::path& path);
     void openAttached();
     void handle(const SDL_Event& event);
     void sample();
@@ -26,16 +29,37 @@ public:
     bool cameraEdge() const;
     bool helpEdge() const;
     bool missionEdge() const;
+    bool stickSetupEdge() const;
     const std::string& padName() const;
+    bool stickConnected() const;
+    const std::string& stickName() const;
+    int stickAxisCount() const;
+    float stickRawAxis(int index) const;
+    const StickProfile& stickProfile() const;
+    void setStickProfile(const StickProfile& profile);
+    bool saveStickConfig(std::string& error);
+    const std::filesystem::path& stickConfigPath() const;
 
 private:
     float axis(SDL_GamepadAxis which) const;
     bool button(SDL_GamepadButton which) const;
     bool key(SDL_Scancode scancode) const;
 
+    void considerJoystick(SDL_JoystickID id);
+    void closeJoystick();
+    bool preferAsStick(const char* name) const;
+    float readStickAxis(int index) const;
+
     SDL_Gamepad* m_pad;
     SDL_JoystickID m_padId;
     std::string m_padName;
+    SDL_Joystick* m_stick;
+    SDL_JoystickID m_stickId;
+    std::string m_stickName;
+    StickFile m_sticks;
+    StickProfile m_profile;
+    std::filesystem::path m_stickPath;
+    std::vector<bool> m_prevStickButtons;
     PilotInput m_flight;
     bool m_quit;
     bool m_pauseEdge;
@@ -43,11 +67,13 @@ private:
     bool m_cameraEdge;
     bool m_helpEdge;
     bool m_missionEdge;
+    bool m_stickSetupEdge;
     bool m_prevPause;
     bool m_prevReset;
     bool m_prevCamera;
     bool m_prevHelp;
     bool m_prevMission;
+    bool m_prevStickSetup;
     bool m_prevQuitKey;
 };
 

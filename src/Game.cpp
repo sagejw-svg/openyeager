@@ -246,6 +246,7 @@ int runGame(const GameConfig& config)
     }
 
     Input input;
+    input.loadStickConfig(std::filesystem::current_path() / "stick.cfg");
     input.openAttached();
     if (!input.padName().empty())
     {
@@ -259,6 +260,9 @@ int runGame(const GameConfig& config)
     int cameraMode = 0;
     bool paused = false;
     bool help = false;
+    bool stickMenu = false;
+    int stickRow = 0;
+    std::vector<bool> menuWas(512, false);
     float tracer = 0.f;
     bool failed = false;
     int frameIndex = 0;
@@ -273,7 +277,127 @@ int runGame(const GameConfig& config)
             input.handle(event);
         }
         input.sample();
-        if (input.pauseEdge())
+        if (input.stickSetupEdge())
+        {
+            stickMenu = !stickMenu;
+            if (stickMenu)
+            {
+                paused = true;
+            }
+            else
+            {
+                std::string saveError;
+                if (!input.saveStickConfig(saveError))
+                {
+                    std::cout << saveError << "\n";
+                }
+                else
+                {
+                    std::cout << "Saved stick profile to " << pathToUtf8(input.stickConfigPath()) << "\n";
+                }
+            }
+        }
+        if (stickMenu)
+        {
+            StickProfile edited = input.stickProfile();
+            int keys = 0;
+            const bool* keyboard = SDL_GetKeyboardState(&keys);
+            auto pressed = [&](SDL_Scancode scancode) -> bool
+            {
+                int index = static_cast<int>(scancode);
+                bool down = keyboard && index >= 0 && index < keys && keyboard[index];
+                bool was = index >= 0 && index < static_cast<int>(menuWas.size()) && menuWas[static_cast<std::size_t>(index)];
+                if (index >= 0 && index < static_cast<int>(menuWas.size()))
+                {
+                    menuWas[static_cast<std::size_t>(index)] = down;
+                }
+                return down && !was;
+            };
+            AxisTune* tunes[] = {&edited.roll, &edited.pitch, &edited.yaw, &edited.throttle};
+            if (pressed(SDL_SCANCODE_UP))
+            {
+                stickRow = (stickRow + 8) % 9;
+            }
+            if (pressed(SDL_SCANCODE_DOWN))
+            {
+                stickRow = (stickRow + 1) % 9;
+            }
+            int* buttons[] = {
+                &edited.buttonFire, &edited.buttonView, &edited.buttonPause, &edited.buttonReset, &edited.buttonMission};
+            if (stickRow < 4)
+            {
+                AxisTune& tune = *tunes[stickRow];
+                if (pressed(SDL_SCANCODE_LEFT))
+                {
+                    tune.index -= 1;
+                }
+                if (pressed(SDL_SCANCODE_RIGHT))
+                {
+                    tune.index += 1;
+                }
+                int limit = std::max(0, input.stickAxisCount());
+                if (tune.index < -1)
+                {
+                    tune.index = -1;
+                }
+                if (tune.index >= limit)
+                {
+                    tune.index = limit - 1;
+                }
+                if (pressed(SDL_SCANCODE_I))
+                {
+                    tune.invert = !tune.invert;
+                }
+                if (pressed(SDL_SCANCODE_LEFTBRACKET))
+                {
+                    tune.deadzone = clampf(tune.deadzone - 0.01f, 0.f, 0.4f);
+                }
+                if (pressed(SDL_SCANCODE_RIGHTBRACKET))
+                {
+                    tune.deadzone = clampf(tune.deadzone + 0.01f, 0.f, 0.4f);
+                }
+                if (pressed(SDL_SCANCODE_COMMA))
+                {
+                    tune.curve = clampf(tune.curve - 0.1f, 0.4f, 3.f);
+                }
+                if (pressed(SDL_SCANCODE_PERIOD))
+                {
+                    tune.curve = clampf(tune.curve + 0.1f, 0.4f, 3.f);
+                }
+            }
+            else
+            {
+                int& button = *buttons[stickRow - 4];
+                if (pressed(SDL_SCANCODE_LEFT))
+                {
+                    button -= 1;
+                }
+                if (pressed(SDL_SCANCODE_RIGHT))
+                {
+                    button += 1;
+                }
+                if (button < -1)
+                {
+                    button = -1;
+                }
+            }
+            if (!input.stickName().empty())
+            {
+                edited.name = input.stickName();
+                edited.matches.clear();
+                std::string match = input.stickName();
+                for (char& ch : match)
+                {
+                    if (ch >= 'A' && ch <= 'Z')
+                    {
+                        ch = static_cast<char>(ch - 'A' + 'a');
+                    }
+                }
+                edited.matches.push_back(match);
+            }
+            input.setStickProfile(edited);
+        }
+        if (input.pauseEdge() && !stickMenu)
         {
             paused = !paused;
         }
@@ -317,6 +441,10 @@ int runGame(const GameConfig& config)
         }
 
         PilotInput pilot = input.flight();
+        if (stickMenu)
+        {
+            pilot = PilotInput();
+        }
         const double step = config.screenshotPath.empty() ? (1.0 / 120.0) : (1.0 / 60.0);
         auto simulate = [&](float dt)
         {
@@ -458,7 +586,49 @@ int runGame(const GameConfig& config)
             return label + "  " + value;
         };
 
-        line(aircraft.name + "  " + std::string(kCameraName[cameraMode]), 0.93f, 0.94f, 0.90f);
+        if (stickMenu)
+        {
+            line("STICK SETUP  F2 SAVES", 0.95f, 0.9f, 0.55f);
+            line(input.stickConnected() ? input.stickName() : "NO STICK CONNECTED", 0.86f, 0.95f, 0.78f);
+            const char* rows[] = {"ROLL", "PITCH", "YAW", "THROTTLE", "FIRE", "VIEW", "PAUSE", "RESET", "MISSION"};
+            AxisTune tunes[] = {
+                input.stickProfile().roll,
+                input.stickProfile().pitch,
+                input.stickProfile().yaw,
+                input.stickProfile().throttle};
+            int buttons[] = {
+                input.stickProfile().buttonFire,
+                input.stickProfile().buttonView,
+                input.stickProfile().buttonPause,
+                input.stickProfile().buttonReset,
+                input.stickProfile().buttonMission};
+            for (int row = 0; row < 9; ++row)
+            {
+                std::string text = (row == stickRow ? "> " : "  ");
+                text += rows[row];
+                if (row < 4)
+                {
+                    text += " AXIS " + std::to_string(tunes[row].index);
+                    text += tunes[row].invert ? " INV" : "    ";
+                    text += " DZ " + oneDecimal(tunes[row].deadzone * 100.f);
+                    text += " CURVE " + oneDecimal(tunes[row].curve);
+                    if (tunes[row].index >= 0)
+                    {
+                        text += " RAW " + oneDecimal(input.stickRawAxis(tunes[row].index));
+                    }
+                }
+                else
+                {
+                    text += " BUTTON " + std::to_string(buttons[row - 4]);
+                }
+                line(text, row == stickRow ? 0.95f : 0.75f, 0.9f, 0.55f);
+            }
+            line("ARROWS BIND   I INVERT   [ ] DEADZONE   , . CURVE", 0.7f, 0.75f, 0.68f);
+            line(pathToUtf8(input.stickConfigPath()), 0.55f, 0.6f, 0.55f);
+        }
+        else
+        {
+            line(aircraft.name + "  " + std::string(kCameraName[cameraMode]), 0.93f, 0.94f, 0.90f);
         line(labeled("IAS", whole(state.indicatedMps * 1.943844f) + " KT"), 0.86f, 0.95f, 0.78f);
         line(labeled("ALT", whole(state.position.y * 3.28084f) + " FT"), 0.86f, 0.95f, 0.78f);
         line(labeled("HDG", threeDigits(static_cast<int>(std::lround(headingDegrees(state))))), 0.86f, 0.95f, 0.78f);
@@ -500,6 +670,7 @@ int runGame(const GameConfig& config)
         {
             line("GUNS LIVE   M DRILL", 0.7f, 0.72f, 0.68f);
         }
+        }
 
         std::string status = dataLine(report);
         HudLine right;
@@ -515,7 +686,7 @@ int runGame(const GameConfig& config)
                                              : "M DRILL   H HELP   C CAMERA   P PAUSE   R RESET";
         if (help)
         {
-            hint = "STICK BACK S/DOWN  FWD W/UP  ROLL A/D  RUDDER Q/E  THROTTLE Z/X  FIRE SPACE";
+            hint = "F2 STICK  S/DOWN BACK  W/UP FWD  A/D ROLL  Q/E RUDDER  Z/X OR STICK THROTTLE  SPACE FIRE";
         }
         HudLine bottom;
         bottom.text = hint;

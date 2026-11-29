@@ -49,7 +49,14 @@ void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInpu
         dt = 0.05f;
     }
 
-    state.throttle = clampf(state.throttle + input.throttleRate * dt, 0.f, 1.f);
+    if (input.throttleAbsolute)
+    {
+        state.throttle = clampf(input.throttle, 0.f, 1.f);
+    }
+    else
+    {
+        state.throttle = clampf(state.throttle + input.throttleRate * dt, 0.f, 1.f);
+    }
 
     Vec3 forward = state.orientation.rotate(Vec3(1.f, 0.f, 0.f));
     Vec3 up = state.orientation.rotate(Vec3(0.f, 1.f, 0.f));

@@ -9,6 +9,7 @@
 #include "Scenario.h"
 #include "Sha256.h"
 #include "Skirmish.h"
+#include "StickConfig.h"
 #include "Types.h"
 
 #include <algorithm>
@@ -421,6 +422,48 @@ void testFormatsAndFight()
     }
     yeager::Vec3 nose = turning.bandit.orientation.rotate(yeager::Vec3(1.f, 0.f, 0.f));
     CHECK(nose.z > 0.1f);
+
+    yeager::StickFile sticks = yeager::builtinStickFile();
+    yeager::StickProfile extreme = yeager::profileForDevice(sticks, "Logitech Extreme 3D Pro");
+    CHECK(extreme.name == "Logitech Extreme 3D Pro");
+    CHECK(extreme.roll.index == 0);
+    CHECK(extreme.pitch.index == 1);
+    CHECK(extreme.yaw.index == 2);
+    CHECK(extreme.throttle.index == 3);
+    CHECK(extreme.throttle.invert);
+    CHECK(extreme.buttonFire == 0);
+    yeager::StickProfile t16000 = yeager::profileForDevice(sticks, "Thrustmaster T.16000M");
+    CHECK(t16000.throttle.invert);
+    CHECK(t16000.yaw.index == 2);
+    yeager::StickProfile unknown = yeager::profileForDevice(sticks, "Some Other Pad");
+    CHECK(unknown.name == "Default");
+    CHECK(std::fabs(yeager::shapeCenteredAxis(0.02f, extreme.roll)) < 0.001f);
+    CHECK(std::fabs(yeager::shapeCenteredAxis(1.f, extreme.roll) - 1.f) < 0.02f);
+    CHECK(yeager::shapeThrottleAxis(-1.f, extreme.throttle) > 0.95f);
+    CHECK(yeager::shapeThrottleAxis(1.f, extreme.throttle) < 0.02f);
+
+    std::filesystem::path cfg = std::filesystem::temp_directory_path() / "open-yeager-stick.cfg";
+    std::string saveError;
+    extreme.roll.deadzone = 0.12f;
+    yeager::StickFile saved;
+    saved.profiles.push_back(extreme);
+    CHECK(yeager::saveStickFile(cfg, saved, saveError));
+    yeager::Result<yeager::StickFile> loaded = yeager::loadStickFile(cfg);
+    CHECK(loaded.ok());
+    if (loaded.ok())
+    {
+        CHECK(std::fabs(loaded.value.profiles[0].roll.deadzone - 0.12f) < 0.001f);
+        CHECK(loaded.value.profiles[0].throttle.invert);
+    }
+    std::filesystem::remove(cfg);
+
+    yeager::FlightState powered = yeager::makeStartState(yeager::builtinArrow());
+    powered.throttle = 0.2f;
+    yeager::PilotInput lever;
+    lever.throttleAbsolute = true;
+    lever.throttle = 0.85f;
+    yeager::stepFlight(powered, yeager::builtinArrow(), lever, 0.05f);
+    CHECK(std::fabs(powered.throttle - 0.85f) < 0.001f);
 }
 
 void testFont()

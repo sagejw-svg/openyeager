@@ -101,9 +101,10 @@ Do not commit what `extract` writes.
 | Roll | A D or Left Right | Left stick |
 | Rudder | Q E | Right stick |
 | Throttle | Z down, X up (also Shift, Ctrl, Page Up/Down, - =) | Triggers or bumpers |
-| Guns | Space | A / south |
-| Range drill (no install) | M | |
-| Camera | C | Y / north |
+| Guns | Space | A / south, or stick trigger |
+| Range drill (no install) | M | Stick button 5 by default |
+| Camera | C | Y / north, or stick button 2 |
+| Stick setup | F2 | |
 | Help | H or F1 | X / west |
 | Pause | P | Start |
 | Reset | R | B / east |
@@ -111,6 +112,27 @@ Do not commit what `extract` writes.
 
 Stick back raises the nose. That is the flight-sim direction, not the
 "up arrow climbs" direction.
+
+## Flight sticks
+
+A joystick is read through SDL's joystick API, separate from an Xbox-style
+gamepad. Plugging one in or unplugging it is picked up while the game is
+running. The throttle axis sets engine power directly. Pitch, roll, and yaw
+use a center dead zone and a power curve.
+
+Defaults match the usual DirectInput order for a Logitech Extreme 3D Pro and
+a Thrustmaster T.16000M: axis 0 roll, 1 pitch, 2 twist, 3 throttle with the
+throttle inverted so full forward is full power. Buttons in `stick.cfg` are
+zero-based, so the trigger is `fire 0` (the button labeled 1 on most sticks),
+then view 1, pause 2, reset 3, and mission 4. Anything else uses that same
+Default profile.
+
+F2 opens the mapper. It pauses the flight and shows the live axis values.
+Arrow keys change the selected binding, I inverts the selected axis, `[` and
+`]` change its dead zone, and comma and period change the curve. F2 again
+writes `stick.cfg` in the current directory. That file is gitignored. Edit it
+by hand if you would rather not use the screen. A profile's `match` line is a
+case-insensitive piece of the device name. `match *` is the fallback.
 
 ## Build on Windows
 

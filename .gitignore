@@ -5,8 +5,9 @@
 CMakeUserPresets.json
 compile_commands.json
 
-# Runtime logs and local captures
+# Runtime logs, stick calibration, and local captures
 /open-yeager.log
+/stick.cfg
 /shots/
 *.ppm
 
