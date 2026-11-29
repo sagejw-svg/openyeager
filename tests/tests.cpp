@@ -12,6 +12,7 @@
 #include "Skirmish.h"
 #include "StickConfig.h"
 #include "Types.h"
+#include "UserPaths.h"
 #include "World.h"
 
 #include <algorithm>
@@ -490,6 +491,37 @@ void testFormatsAndFight()
     CHECK(!hit.effects.empty());
 }
 
+void testAppConfig()
+{
+    yeager::UserPaths paths = yeager::userPaths();
+    CHECK(paths.configFile.filename() == "open-yeager.cfg");
+    CHECK(paths.logFile.filename() == "open-yeager.log");
+    CHECK(paths.stickFile.filename() == "stick.cfg");
+    CHECK(paths.directory.filename() == "OpenYeager" || paths.directory.filename() == "openyeager");
+
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "open-yeager-cfg-test";
+    std::filesystem::remove_all(dir);
+    const std::filesystem::path cfg = dir / "open-yeager.cfg";
+    yeager::AppConfig written;
+    written.dataDir = "C:\\Games\\Yeager\\DOS v1.0";
+    std::string error;
+    CHECK(yeager::saveAppConfig(cfg, written, error));
+    yeager::AppConfig loaded;
+    CHECK(yeager::loadAppConfig(cfg, loaded, error));
+    CHECK(loaded.sawDataKey);
+    CHECK(loaded.dataDir == written.dataDir);
+
+    std::ofstream extra(cfg, std::ios::binary | std::ios::trunc);
+    extra << "# comment\n\ndata=\n";
+    extra.close();
+    CHECK(yeager::loadAppConfig(cfg, loaded, error));
+    CHECK(loaded.sawDataKey);
+    CHECK(loaded.dataDir.empty());
+
+    CHECK(!yeager::loadAppConfig(dir / "missing.cfg", loaded, error));
+    std::filesystem::remove_all(dir);
+}
+
 void testFont()
 {
     int blank = litPixels("");
@@ -509,6 +541,7 @@ int main()
     testAircraftAndFlight();
     testInstallScanner();
     testFormatsAndFight();
+    testAppConfig();
     testFont();
     if (g_failed != 0)
     {

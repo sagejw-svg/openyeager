@@ -21,6 +21,8 @@ struct GameConfig
     int camera;
     float hour;
     std::string exeDirectory;
+    std::string logPath;
+    std::string stickPath;
 
     GameConfig()
         : width(1280)

@@ -5,6 +5,7 @@
 #include "Install.h"
 #include "Renderer.h"
 #include "Skirmish.h"
+#include "UserPaths.h"
 #include "World.h"
 
 #include <SDL3/SDL.h>
@@ -186,10 +187,18 @@ int runGame(const GameConfig& config)
     InstallReport report = scanInstall(dataDir);
     std::string reportText = formatInstallReport(report);
     std::cout << reportText;
-    std::ofstream log(std::filesystem::current_path() / "open-yeager.log");
+    const std::filesystem::path logPath = config.logPath.empty() ? userPaths().logFile : pathFromUtf8(config.logPath);
+    std::string logDirError;
+    ensureDirectory(logPath.parent_path(), logDirError);
+    std::ofstream log(logPath);
+    std::cout << "Log: " << pathToUtf8(logPath) << "\n";
     if (log)
     {
-        log << "Open Yeager 0.3.0\n" << reportText;
+        log << "Open Yeager " << kAppVersion << "\n" << reportText;
+    }
+    else
+    {
+        std::cerr << "Could not write " << pathToUtf8(logPath) << "\n";
     }
 
     std::vector<LibArchive> libraries = openLibraries(report);
@@ -252,7 +261,11 @@ int runGame(const GameConfig& config)
     }
 
     Input input;
-    input.loadStickConfig(std::filesystem::current_path() / "stick.cfg");
+    const std::filesystem::path stickPath =
+        config.stickPath.empty() ? userPaths().stickFile : pathFromUtf8(config.stickPath);
+    std::string stickDirError;
+    ensureDirectory(stickPath.parent_path(), stickDirError);
+    input.loadStickConfig(stickPath);
     input.openAttached();
     if (!input.padName().empty())
     {

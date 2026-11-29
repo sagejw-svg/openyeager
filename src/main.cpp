@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Aircraft.h"
+#include "DataFolderDialog.h"
 #include "FlightModel.h"
 #include "Game.h"
+#include "UserPaths.h"
 
 #include <SDL3/SDL_main.h>
 
 #include <cmath>
+#include <filesystem>
 #include <iostream>
 #include <string>
 
@@ -29,19 +32,23 @@ std::string exeDirectoryOf(const char* argv0)
 
 void printHelp()
 {
+    const yeager::UserPaths paths = yeager::userPaths();
     std::cout
-        << "Open Yeager 0.3.0\n"
+        << "Open Yeager " << yeager::kAppVersion << "\n"
         << "Unofficial clean-room sandbox inspired by Chuck Yeager's Air Combat.\n\n"
         << "  open-yeager [--data DIR] [--aircraft FILE] [--drill]\n"
         << "               [--classic] [--hour H] [--camera 0|1|2] [--fire]\n"
         << "               [--width N] [--height N]\n"
         << "               [--screenshot FILE] [--frames N]\n"
         << "               [--headless --seconds N]\n\n"
-        << "With no --data folder the built-in Arrow still flies. --drill or M\n"
-        << "starts a one-bandit fight. With a DOS v1.0 folder, the first easy\n"
-        << "historic mission that names an opponent is loaded from the libraries.\n"
+        << "With no --data folder the built-in Arrow still flies. A saved folder in\n"
+        << yeager::pathToUtf8(paths.configFile) << "\n"
+        << "is used when --data is omitted. --data overrides that file for one run.\n"
+        << "--drill or M starts a one-bandit fight. With a DOS v1.0 folder, the first\n"
+        << "easy historic mission that names an opponent is loaded from the libraries.\n"
         << "--classic starts on the flat field. --hour is 0..24. --camera 2 is the nose.\n"
-        << "--fire holds the trigger for a screenshot.\n\n"
+        << "--fire holds the trigger for a screenshot.\n"
+        << "The log and stick.cfg are written under " << yeager::pathToUtf8(paths.directory) << ".\n\n"
         << "Keyboard: S/Down stick back, W/Up stick forward, A/D roll, Q/E rudder,\n"
         << "Z/X throttle, Space guns, C camera, L classic look, T time of day,\n"
         << "K clean HUD, V cockpit era, P pause, R reset, M drill, F2 stick, H help.\n"
@@ -226,5 +233,58 @@ int main(int argc, char** argv)
     {
         return runHeadless(config, seconds);
     }
+
+    const yeager::UserPaths paths = yeager::userPaths();
+    std::string pathError;
+    if (!yeager::ensureDirectory(paths.directory, pathError))
+    {
+        std::cerr << pathError << "\n";
+    }
+    config.logPath = yeager::pathToUtf8(paths.logFile);
+    config.stickPath = yeager::pathToUtf8(paths.stickFile);
+
+    if (config.dataDir.empty())
+    {
+        yeager::AppConfig saved;
+        std::string configError;
+        if (yeager::loadAppConfig(paths.configFile, saved, configError))
+        {
+            config.dataDir = saved.dataDir;
+            if (!config.dataDir.empty())
+            {
+                std::cout << "Data folder: " << config.dataDir << "\n";
+            }
+        }
+        else if (!std::filesystem::exists(paths.configFile))
+        {
+            const yeager::DataFolderPrompt prompt = yeager::promptForDataFolder();
+            if (prompt.choice == yeager::DataFolderChoice::Selected ||
+                prompt.choice == yeager::DataFolderChoice::Cancelled)
+            {
+                yeager::AppConfig written;
+                written.dataDir = prompt.path;
+                std::string saveError;
+                if (!yeager::saveAppConfig(paths.configFile, written, saveError))
+                {
+                    std::cerr << saveError << "\n";
+                }
+                config.dataDir = written.dataDir;
+                if (prompt.choice == yeager::DataFolderChoice::Cancelled)
+                {
+                    std::cout << "No DOS data folder selected. The built-in Arrow will fly.\n"
+                              << "Set the folder in " << yeager::pathToUtf8(paths.configFile) << "\n";
+                }
+                else
+                {
+                    std::cout << "Data folder: " << config.dataDir << "\n";
+                }
+            }
+        }
+        else
+        {
+            std::cerr << configError << "\n";
+        }
+    }
+
     return yeager::runGame(config);
 }

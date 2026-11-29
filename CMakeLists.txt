@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(open_yeager VERSION 0.3.0 LANGUAGES CXX)
+project(open_yeager VERSION 0.3.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -56,6 +56,7 @@ add_library(yeager_core STATIC
     src/Skirmish.cpp
     src/StickConfig.cpp
     src/World.cpp
+    src/UserPaths.cpp
 )
 target_include_directories(yeager_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
@@ -66,6 +67,10 @@ add_executable(open-yeager
     src/Renderer.cpp
 )
 target_link_libraries(open-yeager PRIVATE yeager_core SDL3::SDL3 OpenGL::GL)
+target_sources(open-yeager PRIVATE src/DataFolderDialog.cpp)
+if(WIN32)
+    target_link_libraries(open-yeager PRIVATE ole32 shell32 uuid)
+endif()
 
 add_executable(open-yeager-unlib src/unlib.cpp)
 target_link_libraries(open-yeager-unlib PRIVATE yeager_core)
