@@ -252,6 +252,7 @@ AircraftDef builtinArrow()
     def.dihedral = 2.0f;
     def.wingsLevel = 1.4f;
     def.gearHeightM = 1.35f;
+    def.gLimit = 0.f;
     return def;
 }
 

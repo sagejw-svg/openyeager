@@ -1,9 +1,10 @@
 # Open Yeager
 
 An unofficial, clean-room flight sandbox aimed at Chuck Yeager's Air Combat
-(Electronic Arts, 1991, DOS). Milestone 1 flies one original test aircraft
-over a flat field, reads the game's `.LIB` archives when you point it at
-your own install, and does not ship any of that install.
+(Electronic Arts, 1991, DOS). Version 0.2.0 flies one historic mission from
+your DOS v1.0 libraries: guns that hit, one bandit, and an aircraft sized
+from that install's flight files. It does not ship any of that install.
+With no libraries, the built-in Arrow still flies, and M starts a range drill.
 
 This is not affiliated with Electronic Arts or the estate of Chuck Yeager.
 The names are used only to say which game this is a remake of. Nothing in
@@ -13,26 +14,34 @@ this repository is taken from the original game.
 
 ## What works
 
-- A window you can resize, at the display's real pixel size, with a chase
-  camera, a closer chase, and a nose view.
-- Keyboard and gamepad on the same controls. The Arrow stalls, pulls, rolls,
-  and sits on the ground instead of falling through it.
-- An EALIB reader for `1A.LIB` … `4A.LIB`, with a list/extract tool. The
-  format is written up in [docs/LIB_FORMAT.md](docs/LIB_FORMAT.md). It was
-  checked with synthetic archives, not with a real DOS disc, because those
-  files are not in this environment and must not be added to the repo.
-- A folder check that compares your files to the published DOS v1.0 sizes and
-  SHA-256 values and tells you what matched. `YEAGER.EXE` is never run.
+- A window you can resize, at the display's real pixel size. Chase, close,
+  and nose cameras. Keyboard and gamepad. Stick back raises the nose.
+- No install: the Arrow from `data/aircraft/arrow.json`. M or `--drill`
+  starts a one-bandit fight. Guns hit. The bandit shoots back.
+- An install: `.FMD` and `.FME` (LZSS, in `2B.LIB`) size the six flyable
+  aircraft, and the earliest easy fight in `scenario.bin` starts in the
+  player's aircraft. See [docs/FLIGHT_FILES.md](docs/FLIGHT_FILES.md) and
+  [docs/MISSIONS.md](docs/MISSIONS.md).
+- EALIB flags 0, 1, and 3. `open-yeager-unlib` lists, extracts, or scans.
+  `YEAGER.EXE` is hashed and never run. A `.PNT` named by a mission object
+  is drawn as a wire. See [docs/LIB_FORMAT.md](docs/LIB_FORMAT.md) and
+  [docs/POINTS.md](docs/POINTS.md).
+
+These inner formats were checked with synthetic fixtures, not with a real
+DOS disc. A real file of the wrong size or a bad LZSS stream is reported,
+and the Arrow still flies.
 
 ## What is stubbed
 
-- The airplane is the Arrow, defined in `data/aircraft/arrow.json`. It is not
-  a P-51, an F-86, or anything else from the game. See
+- The flight model is the sandbox, sized from the install's weight, speeds,
+  G limit, and control rate. It is not the 1991 integrator. See
   [docs/FLIGHT_MODEL.md](docs/FLIGHT_MODEL.md).
-- Guns draw a tracer and do nothing else. There is no opponent, no mission,
-  no cockpit, no sound, and no use yet of the files inside the libraries.
-- The ground is an original checkerboard with a strip, a tower, and a hangar
-  so the eye has a scale. It is not a historic map.
+- The bandit uses the other flyable aircraft of the same era. The mission's
+  opponent class id indexes a table in `YEAGER.EXE`, which is not parsed.
+- The mission module's win bytecode is not executed. Winning means the bandit
+  is shot down. One mission loads. There is no mission menu and no campaign.
+- Pictures, cockpits, and sound are not decoded. The ground is the flat
+  field, plus any point-file prop the mission names.
 
 The rest of the road to the real game is [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -92,7 +101,8 @@ Do not commit what `extract` writes.
 | Roll | A D or Left Right | Left stick |
 | Rudder | Q E | Right stick |
 | Throttle | Z down, X up (also Shift, Ctrl, Page Up/Down, - =) | Triggers or bumpers |
-| Guns (visual only) | Space | A / south |
+| Guns | Space | A / south |
+| Range drill (no install) | M | |
 | Camera | C | Y / north |
 | Help | H or F1 | X / west |
 | Pause | P | Start |
@@ -140,17 +150,32 @@ They use synthetic EALIB fixtures and the Arrow JSON.
 
 ## Tests and honesty
 
-`yeager_tests` covers the SHA-256 used for identification, the quaternion and
-look-at math, round-trip of a synthetic archive, rejection of a bad signature
-and of a path-like name, loading `arrow.json`, twenty seconds of hands-off
-flight, a pull, a roll, the ground clamp, the install scanner on a fake
-folder, and the HUD strokes. Where a real v1.0 file would be the right
-fixture, the test says so by using a fixture built in memory instead.
+`yeager_tests` covers the archive round-trip, LZSS literals and a
+back-reference, a synthetic `.FMD` through a flag-1 member, a one-record
+`scenario.bin`, a tiny `.S` module, a gun hit, the bandit turning toward the
+player, the Arrow's hands-off flight, and the HUD strokes. Where a real v1.0
+file would be the right fixture, the test builds one in memory instead.
+
+## What to try with your DOS v1.0 files
+
+1. Build the Release executable as above and run
+   `open-yeager.exe --data` on the folder that holds the seven files.
+2. The console and `open-yeager.log` should name a historic mission, the
+   aircraft weight and ceiling, and the opponent class id. If a flight file
+   or `scenario.bin` fails, the reason is in that log and the Arrow still
+   flies.
+3. Fly the mission. Space (or the gamepad A button) fires. The bandit's hit
+   points drop when the tracers meet it. Shooting it down should say
+   `BANDIT DOWN`. R restarts that mission.
+4. If you and the bandit start on top of each other, or the log says the
+   spawn separation was rejected, the coordinate scale needs another look.
+   That line is the one to send back.
+5. `open-yeager-unlib list 2B.LIB` should show `P51.FMD`, `P51.FME`, and the
+   other five pairs. Do not commit an extract.
 
 ## Status
 
-Version 0.1.0, milestone 1. Flyable sandbox, archive reader, Windows build
-instructions, Linux and Windows CI. Not a playable campaign. The honest size
-of the remaining work is in the roadmap: one historic mission with guns and
-one opponent is the meaningful next peak, and full parity with the original
-campaigns is a large project.
+Version 0.2.0. One historic mission, guns, one bandit, flight numbers from
+the install when you have one, and the Arrow drill when you do not. Not a
+campaign. The remaining size of the work is in
+[docs/ROADMAP.md](docs/ROADMAP.md).

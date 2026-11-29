@@ -32,6 +32,7 @@ struct AircraftDef
     float dihedral;
     float wingsLevel;
     float gearHeightM;
+    float gLimit;
 };
 
 AircraftDef builtinArrow();

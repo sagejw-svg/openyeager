@@ -1,6 +1,8 @@
 # Roadmap
 
-Milestone 1 is a flight sandbox and an archive reader. It is not the game.
+Milestone 2 flies one historic mission: guns that hit, one bandit, and
+performance numbers read from `.FMD` / `.FME` when a DOS v1.0 folder is
+present. It is still not the campaign.
 The original is a 1991 combat sim: test flight, a mission builder, about fifty
 historic missions across World War II Europe, Korea, and Vietnam, and a
 campaign started with the `CAMPAIGN` command. Six aircraft are flyable (P-51D,
@@ -19,13 +21,23 @@ guessed:
 - Per-aircraft thrust, lift, limits, and weapons, read from the tables rather
   than from the Arrow's made-up JSON.
 
-## Milestone 2 — see the archives
+## Done in milestone 2
 
-Run `open-yeager-unlib` against a local v1.0 folder. Group every entry by
-name and size. Document each family in `docs/` the same way `LIB_FORMAT.md`
-documents the container: layout, what was verified, what is still a guess.
-Add synthetic fixtures for any layout we implement. Still no extracted bytes
-in git.
+- Encoding flag and LZSS, so real library members can be opened. See
+  [LIB_FORMAT.md](LIB_FORMAT.md).
+- `.FMD` / `.FME` for the six flyable aircraft, turned into sandbox mass,
+  wing, thrust, G limit, and gun damage. See [FLIGHT_FILES.md](FLIGHT_FILES.md).
+- `scenario.bin` plus enough of a `.S` module to read the title, the player
+  aircraft, the briefing text, and spawn coordinates. See
+  [MISSIONS.md](MISSIONS.md).
+- One bandit, pure pursuit, and hits. Without an install, M or `--drill` runs
+  the same fight in the Arrow.
+- `.PNT` wires for a mesh whose name the mission mentions. See
+  [POINTS.md](POINTS.md).
+
+Not done, and not claimed: the 1991 flight integrator, the class table inside
+`YEAGER.EXE`, the mission win bytecode, missiles, the other 49 missions as
+their own rules, cockpits, or sound.
 
 ## Milestone 3 — pictures
 
@@ -55,13 +67,12 @@ A single bandit with a pursuit steering law, guns, and a way to die or to
 leave. No claim of matching the original AI until a mission can be compared.
 Wingmen, bombers, and ground fire come after one opponent is honest.
 
-## Milestone 7 — one historic mission
+## Milestone 7 — the rest of the missions
 
-The smallest mission whose victory condition we can state in data: aircraft,
-start state, objective, failure. Then the mission list, difficulty, and the
-builder (era, side, opposition). Campaign mode, which the original gates
-behind a command-line switch and a safe landing, is this milestone's end, not
-its start.
+Milestone 2 flies one catalog mission and wins it by destroying the bandit.
+What remains is the original win bytecode, the mission list as a menu, the
+builder, and campaign mode, which the original gates behind a command-line
+switch and a safe landing.
 
 ## Milestone 8 — cockpit, sound, film
 
@@ -75,8 +86,9 @@ product.
 - The window is resizable and uses the display's real pixel size, so HD and
   widescreen are the default rather than a patch.
 - Keyboard and gamepad both drive the same pilot axes.
-- Aircraft performance is a JSON file. Later missions and liveries should be
-  files too, so a mod is a folder, not a fork.
+- Aircraft performance is a JSON file when no install is present, and a
+  reading of `.FMD` / `.FME` when one is. Later missions and liveries should
+  stay files, so a mod is a folder, not a fork.
 - Original game bytes are read from a folder the player chooses and are never
   part of the build.
 
@@ -92,18 +104,13 @@ as options:
 - A second graphics backend behind the current OpenGL 3.3 path if a machine
   needs it. Vulkan is not a milestone.
 
-## How far this is from playable
+## How far this is from the campaign
 
-A person can fly, pause, reset, and look around. They cannot fight, they
-cannot finish a mission, and the airplane is not one from the game.
+With an install, one easy historic mission can be flown and won by shooting
+down its bandit, in an aircraft sized from that install's flight files.
+Without an install, the Arrow and the range drill still work.
 
-The gap is mostly format research and then the systems that sit on those
-formats: six flight models, weapons, AI, about fifty missions, the builder,
-the campaign rule, cockpits, and speech. cyac.net, which had the advantage of
-checking a port against the original program instruction by instruction, is
-still described by its author as an early release at 0.2.0. Doing the same
-job clean-room, without that code and without shipping the original bytes, is
-a larger project than milestone 1. A fair intermediate target is "one historic
-mission, with guns, against one opponent, in an aircraft whose numbers came
-from the install." Full campaign parity is a long project on the scale of a
-small flight game, not a follow-up patch.
+Still ahead: every other mission's real win condition, the opponent class
+table in `YEAGER.EXE`, missiles, damage that changes the way the aircraft
+flies, wingmen, ground targets, cockpits, and speech. Full campaign parity
+remains the size of a small flight game.

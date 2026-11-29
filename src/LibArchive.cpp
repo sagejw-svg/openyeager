@@ -1,5 +1,7 @@
 #include "LibArchive.h"
 
+#include "Lzss.h"
+
 #include <cstring>
 #include <fstream>
 
@@ -108,12 +110,12 @@ Result<std::vector<std::uint8_t>> writeLib(const std::vector<LibFile>& files)
         std::uint8_t name[13] = {};
         std::memcpy(name, files[i].name.data(), files[i].name.size());
         out.insert(out.end(), name, name + 13);
-        out.push_back(4);
+        out.push_back(files[i].encoding);
         appendU32(out, offsets[i]);
     }
     std::uint8_t terminator[13] = {};
     out.insert(out.end(), terminator, terminator + 13);
-    out.push_back(4);
+    out.push_back(0);
     appendU32(out, offsets.back());
     for (const LibFile& file : files)
     {
@@ -156,22 +158,25 @@ Result<LibArchive> LibArchive::parse(const std::vector<std::uint8_t>& bytes, con
     {
         std::string name;
         std::uint32_t offset;
+        std::uint8_t encoding;
     };
     std::vector<RawEntry> raw;
     raw.reserve(directoryCount);
     for (std::size_t i = 0; i < directoryCount; ++i)
     {
         const std::size_t at = kHeaderBytes + i * kEntryBytes;
-        const std::uint8_t width = bytes[at + 13];
-        if (width != 4)
+        const std::uint8_t flag = bytes[at + 13];
+        const bool isTerminator = (i + 1 == directoryCount);
+        if (!isTerminator && flag != 0 && flag != 1 && flag != 3)
         {
             return Result<LibArchive>::failure(
-                label + " entry " + std::to_string(i) + " has offset width " + std::to_string(width) +
-                " (this loader expects 4, which is the width described for these archives)");
+                label + " entry " + std::to_string(i) + " has encoding flag " + std::to_string(flag) +
+                " (0 raw, 1 LZSS, 3 picture)");
         }
         RawEntry entry;
         entry.name = nameFromField(bytes.data() + at);
         entry.offset = readU32(bytes, at + 14);
+        entry.encoding = flag;
         raw.push_back(entry);
     }
 
@@ -213,6 +218,7 @@ Result<LibArchive> LibArchive::parse(const std::vector<std::uint8_t>& bytes, con
         stored.name = entry.name;
         stored.offset = entry.offset;
         stored.size = next - entry.offset;
+        stored.encoding = static_cast<LibEncoding>(entry.encoding);
         archive.m_entries.push_back(stored);
         previous = entry.offset;
         havePrevious = true;
@@ -230,6 +236,34 @@ const std::vector<std::uint8_t>& LibArchive::bytes() const
     return m_bytes;
 }
 
+const LibEntry* LibArchive::find(const std::string& name) const
+{
+    std::string want = name;
+    for (char& ch : want)
+    {
+        if (ch >= 'A' && ch <= 'Z')
+        {
+            ch = static_cast<char>(ch - 'A' + 'a');
+        }
+    }
+    for (const LibEntry& entry : m_entries)
+    {
+        std::string have = entry.name;
+        for (char& ch : have)
+        {
+            if (ch >= 'A' && ch <= 'Z')
+            {
+                ch = static_cast<char>(ch - 'A' + 'a');
+            }
+        }
+        if (have == want)
+        {
+            return &entry;
+        }
+    }
+    return nullptr;
+}
+
 std::vector<std::uint8_t> LibArchive::read(const LibEntry& entry) const
 {
     if (std::size_t(entry.offset) + entry.size > m_bytes.size())
@@ -239,6 +273,20 @@ std::vector<std::uint8_t> LibArchive::read(const LibEntry& entry) const
     return std::vector<std::uint8_t>(
         m_bytes.begin() + static_cast<std::ptrdiff_t>(entry.offset),
         m_bytes.begin() + static_cast<std::ptrdiff_t>(entry.offset + entry.size));
+}
+
+Result<std::vector<std::uint8_t>> LibArchive::readDecoded(const LibEntry& entry) const
+{
+    std::vector<std::uint8_t> raw = read(entry);
+    if (entry.encoding == LibEncoding::Raw)
+    {
+        return Result<std::vector<std::uint8_t>>::success(std::move(raw));
+    }
+    if (entry.encoding == LibEncoding::Lzss)
+    {
+        return lzssDecompress(raw);
+    }
+    return Result<std::vector<std::uint8_t>>::failure(entry.name + " is a picture container and is not decoded");
 }
 
 } // namespace yeager

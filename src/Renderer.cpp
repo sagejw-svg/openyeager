@@ -244,12 +244,15 @@ Renderer::Renderer()
     , m_uLit(-1)
     , m_uCamera(-1)
     , m_uFog(-1)
+    , m_banditStamp(nullptr)
+    , m_aircraftStamp(nullptr)
     , m_ready(false)
 {
     m_scenery = {};
     m_aircraft = {};
     m_shadow = {};
     m_dynamic = {};
+    m_bandit = {};
 }
 
 Renderer::~Renderer()
@@ -472,6 +475,9 @@ void Renderer::shutdown()
         destroyMesh(m_aircraft);
         destroyMesh(m_shadow);
         destroyMesh(m_dynamic);
+        destroyMesh(m_bandit);
+        m_banditStamp = nullptr;
+        m_aircraftStamp = nullptr;
         destroyMesh(m_gl->sky);
         if (m_program)
         {
@@ -510,8 +516,13 @@ void Renderer::draw(const DrawFrame& frame)
     if (m_scenery.vao == 0)
     {
         m_scenery = upload(*frame.scenery, false);
-        m_aircraft = upload(*frame.aircraft, false);
         m_shadow = upload(*frame.shadow, false);
+    }
+    if (m_aircraftStamp != frame.aircraft)
+    {
+        destroyMesh(m_aircraft);
+        m_aircraft = upload(*frame.aircraft, false);
+        m_aircraftStamp = frame.aircraft;
     }
 
     m_gl->Viewport(0, 0, frame.width, frame.height);
@@ -543,10 +554,48 @@ void Renderer::draw(const DrawFrame& frame)
     m_gl->Enable(GL_CULL_FACE);
     drawMesh(m_aircraft, viewProjection, frame.aircraftModel, true);
 
+    if (frame.bandit != nullptr && !frame.bandit->vertices.empty())
+    {
+        if (m_bandit.vao == 0 || m_banditStamp != frame.bandit)
+        {
+            destroyMesh(m_bandit);
+            m_bandit = upload(*frame.bandit, false);
+            m_banditStamp = frame.bandit;
+        }
+        drawMesh(m_bandit, viewProjection, frame.banditModel, true);
+    }
+    if (frame.props != nullptr && frame.propAt != nullptr)
+    {
+        std::size_t count = frame.props->size();
+        if (count > frame.propAt->size())
+        {
+            count = frame.propAt->size();
+        }
+        for (std::size_t i = 0; i < count; ++i)
+        {
+            const Mesh& prop = (*frame.props)[i];
+            if (prop.vertices.empty())
+            {
+                continue;
+            }
+            uploadData(m_dynamic, prop, true);
+            Mat4 placed = Mat4::translation((*frame.propAt)[i]);
+            m_gl->Disable(GL_CULL_FACE);
+            drawMesh(m_dynamic, viewProjection, placed, true);
+        }
+    }
     if (frame.showTracer)
     {
         Mesh tracer = makeTracer(frame.tracerA, frame.tracerB);
         uploadData(m_dynamic, tracer, true);
+        m_gl->Enable(GL_BLEND);
+        m_gl->Disable(GL_CULL_FACE);
+        drawMesh(m_dynamic, viewProjection, identity, false);
+        m_gl->Disable(GL_BLEND);
+    }
+    if (frame.effects != nullptr && !frame.effects->vertices.empty())
+    {
+        uploadData(m_dynamic, *frame.effects, true);
         m_gl->Enable(GL_BLEND);
         m_gl->Disable(GL_CULL_FACE);
         drawMesh(m_dynamic, viewProjection, identity, false);

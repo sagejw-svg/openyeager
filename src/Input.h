@@ -25,6 +25,7 @@ public:
     bool resetEdge() const;
     bool cameraEdge() const;
     bool helpEdge() const;
+    bool missionEdge() const;
     const std::string& padName() const;
 
 private:
@@ -41,10 +42,12 @@ private:
     bool m_resetEdge;
     bool m_cameraEdge;
     bool m_helpEdge;
+    bool m_missionEdge;
     bool m_prevPause;
     bool m_prevReset;
     bool m_prevCamera;
     bool m_prevHelp;
+    bool m_prevMission;
     bool m_prevQuitKey;
 };
 

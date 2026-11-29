@@ -41,6 +41,11 @@ struct DrawFrame
     const Mesh* scenery;
     const Mesh* aircraft;
     const Mesh* shadow;
+    const Mesh* bandit;
+    Mat4 banditModel;
+    const Mesh* effects;
+    const std::vector<Mesh>* props;
+    const std::vector<Vec3>* propAt;
     std::vector<HudLine> hud;
 };
 
@@ -84,6 +89,9 @@ private:
     GpuMesh m_aircraft;
     GpuMesh m_shadow;
     GpuMesh m_dynamic;
+    GpuMesh m_bandit;
+    const Mesh* m_banditStamp;
+    const Mesh* m_aircraftStamp;
     bool m_ready;
 };
 

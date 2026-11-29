@@ -39,6 +39,9 @@ Air Combat (Electronic Arts, 1991, DOS).
 ## Docs worth opening first
 
 - Archive container: [docs/LIB_FORMAT.md](docs/LIB_FORMAT.md)
+- Flight files: [docs/FLIGHT_FILES.md](docs/FLIGHT_FILES.md)
+- Missions: [docs/MISSIONS.md](docs/MISSIONS.md)
+- Point files: [docs/POINTS.md](docs/POINTS.md)
 - What the sandbox airplane actually does: [docs/FLIGHT_MODEL.md](docs/FLIGHT_MODEL.md)
 - What is left: [docs/ROADMAP.md](docs/ROADMAP.md)
 

@@ -3,6 +3,7 @@
 #include "Input.h"
 #include "Install.h"
 #include "Renderer.h"
+#include "Skirmish.h"
 
 #include <SDL3/SDL.h>
 
@@ -97,6 +98,36 @@ std::string dataLine(const InstallReport& report)
     return line;
 }
 
+Mesh tintCopy(const Mesh& source, float red, float green, float blue)
+{
+    Mesh copy = source;
+    for (Vertex& vertex : copy.vertices)
+    {
+        vertex.r *= red;
+        vertex.g *= green;
+        vertex.b *= blue;
+    }
+    return copy;
+}
+
+std::vector<LibArchive> openLibraries(const InstallReport& report)
+{
+    std::vector<LibArchive> libraries;
+    for (const ArchiveSummary& archive : report.archives)
+    {
+        if (!archive.parsed)
+        {
+            continue;
+        }
+        Result<LibArchive> opened = LibArchive::open(pathFromUtf8(archive.path));
+        if (opened.ok())
+        {
+            libraries.push_back(std::move(opened.value));
+        }
+    }
+    return libraries;
+}
+
 } // namespace
 
 int runGame(const GameConfig& config)
@@ -156,12 +187,44 @@ int runGame(const GameConfig& config)
     std::ofstream log(std::filesystem::current_path() / "open-yeager.log");
     if (log)
     {
-        log << "Open Yeager 0.1.0\n" << reportText;
+        log << "Open Yeager 0.2.0\n" << reportText;
     }
 
-    FlightState state = makeStartState(aircraft);
+    std::vector<LibArchive> libraries = openLibraries(report);
+    Skirmish fight;
+    if (config.drill)
+    {
+        fight = makeRangeDrill(aircraft);
+        std::cout << "Range drill. " << fight.note << "\n";
+    }
+    else if (!libraries.empty())
+    {
+        Result<Skirmish> historic = loadHistoricSkirmish(libraries);
+        if (historic.ok())
+        {
+            fight = std::move(historic.value);
+            std::cout << "Historic mission: " << fight.title << "\n" << fight.note << "\n";
+            if (log)
+            {
+                log << "Historic mission: " << fight.title << "\n" << fight.date << "\n" << fight.blurb << "\n"
+                    << fight.note << "\n";
+            }
+        }
+        else
+        {
+            std::cout << "No historic mission loaded:\n" << historic.error << "\n";
+            if (log)
+            {
+                log << "No historic mission loaded:\n" << historic.error << "\n";
+            }
+        }
+    }
+
+    AircraftDef freeCraft = aircraft;
+    FlightState state = fight.active ? fight.player : makeStartState(aircraft);
     Mesh scenery = makeScenery();
     Mesh aircraftMesh = makeArrow();
+    Mesh banditMesh = tintCopy(aircraftMesh, 0.85f, 0.45f, 0.38f);
     Mesh shadow = makeDisc(20);
 
     Renderer renderer;
@@ -222,28 +285,65 @@ int runGame(const GameConfig& config)
         {
             cameraMode = (cameraMode + 1) % 3;
         }
+        if (input.missionEdge() && !fight.fromInstall)
+        {
+            if (fight.active)
+            {
+                fight.active = false;
+                aircraft = freeCraft;
+                state = makeStartState(aircraft);
+            }
+            else
+            {
+                fight = makeRangeDrill(aircraft);
+                state = fight.player;
+            }
+            tracer = 0.f;
+            cameraPose(state, cameraMode, eye, target, up);
+        }
         if (input.resetEdge())
         {
-            state = makeStartState(aircraft);
+            if (fight.active)
+            {
+                resetSkirmish(fight);
+                state = fight.player;
+            }
+            else
+            {
+                state = makeStartState(aircraft);
+            }
             tracer = 0.f;
             cameraPose(state, cameraMode, eye, target, up);
         }
 
         PilotInput pilot = input.flight();
         const double step = config.screenshotPath.empty() ? (1.0 / 120.0) : (1.0 / 60.0);
+        auto simulate = [&](float dt)
+        {
+            if (fight.active)
+            {
+                stepSkirmish(fight, pilot, dt);
+                state = fight.player;
+                aircraft = fight.playerCraft;
+            }
+            else
+            {
+                stepFlight(state, aircraft, pilot, dt);
+            }
+            if (pilot.fire)
+            {
+                tracer = 0.08f;
+            }
+            else if (tracer > 0.f)
+            {
+                tracer -= dt;
+            }
+        };
         if (!config.screenshotPath.empty())
         {
             if (!paused)
             {
-                stepFlight(state, aircraft, pilot, static_cast<float>(step));
-                if (pilot.fire)
-                {
-                    tracer = 0.08f;
-                }
-                else if (tracer > 0.f)
-                {
-                    tracer -= static_cast<float>(step);
-                }
+                simulate(static_cast<float>(step));
             }
         }
         else
@@ -261,15 +361,7 @@ int runGame(const GameConfig& config)
             {
                 if (!paused)
                 {
-                    stepFlight(state, aircraft, pilot, static_cast<float>(step));
-                    if (pilot.fire)
-                    {
-                        tracer = 0.08f;
-                    }
-                    else if (tracer > 0.f)
-                    {
-                        tracer -= static_cast<float>(step);
-                    }
+                    simulate(static_cast<float>(step));
                 }
                 accumulator -= step;
                 ++steps;
@@ -316,8 +408,31 @@ int runGame(const GameConfig& config)
         frame.tracerB = frame.tracerA + state.orientation.rotate(Vec3(140.f, 0.f, 0.f));
         frame.stalled = state.stalled;
         frame.scenery = &scenery;
-        frame.aircraft = &aircraftMesh;
         frame.shadow = &shadow;
+        frame.bandit = nullptr;
+        frame.banditModel = Mat4::identity();
+        frame.effects = nullptr;
+        frame.props = nullptr;
+        frame.propAt = nullptr;
+        Mesh bolts;
+        const Mesh* playerDraw = &aircraftMesh;
+        if (fight.active)
+        {
+            if (!fight.playerWire.vertices.empty())
+            {
+                playerDraw = &fight.playerWire;
+            }
+            frame.bandit = fight.banditWire.vertices.empty() ? &banditMesh : &fight.banditWire;
+            frame.banditModel = Mat4::rigid(fight.bandit.position, fight.bandit.orientation);
+            bolts = boltMesh(fight);
+            frame.effects = &bolts;
+            if (!fight.props.empty())
+            {
+                frame.props = &fight.props;
+                frame.propAt = &fight.propAt;
+            }
+        }
+        frame.aircraft = playerDraw;
 
         const float scale = 2.4f;
         float y = 22.f;
@@ -364,7 +479,27 @@ int runGame(const GameConfig& config)
         {
             line("PAUSED", 0.95f, 0.86f, 0.45f);
         }
-        line(pilot.fire ? "GUNS  VISUAL ONLY" : "GUNS  VISUAL ONLY", 0.70f, 0.72f, 0.68f);
+        if (fight.active)
+        {
+            line(fight.title, 0.95f, 0.9f, 0.7f);
+            line(
+                "YOU " + whole(fight.playerHp) + "   " + fight.banditName + " " + whole(fight.banditHp),
+                0.95f,
+                0.55f,
+                0.4f);
+            if (fight.won)
+            {
+                line("BANDIT DOWN", 0.95f, 0.9f, 0.4f);
+            }
+            if (fight.lost)
+            {
+                line("YOU ARE DOWN", 0.95f, 0.3f, 0.22f);
+            }
+        }
+        else
+        {
+            line("GUNS LIVE   M DRILL", 0.7f, 0.72f, 0.68f);
+        }
 
         std::string status = dataLine(report);
         HudLine right;
@@ -376,7 +511,8 @@ int runGame(const GameConfig& config)
         right.b = 0.75f;
         frame.hud.push_back(right);
 
-        std::string hint = "H HELP    C CAMERA    P PAUSE    R RESET    ESC QUIT";
+        std::string hint = fight.fromInstall ? "H HELP   C CAMERA   P PAUSE   R RESET   ESC QUIT"
+                                             : "M DRILL   H HELP   C CAMERA   P PAUSE   R RESET";
         if (help)
         {
             hint = "STICK BACK S/DOWN  FWD W/UP  ROLL A/D  RUDDER Q/E  THROTTLE Z/X  FIRE SPACE";

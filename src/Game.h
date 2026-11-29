@@ -14,6 +14,7 @@ struct GameConfig
     std::string screenshotPath;
     int screenshotFrame;
     bool vsync;
+    bool drill;
     std::string exeDirectory;
 
     GameConfig()
@@ -21,6 +22,7 @@ struct GameConfig
         , height(720)
         , screenshotFrame(120)
         , vsync(true)
+        , drill(false)
     {
     }
 };

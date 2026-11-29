@@ -26,10 +26,12 @@ Input::Input()
     , m_resetEdge(false)
     , m_cameraEdge(false)
     , m_helpEdge(false)
+    , m_missionEdge(false)
     , m_prevPause(false)
     , m_prevReset(false)
     , m_prevCamera(false)
     , m_prevHelp(false)
+    , m_prevMission(false)
     , m_prevQuitKey(false)
 {
 }
@@ -228,11 +230,13 @@ void Input::sample()
     bool reset = key(SDL_SCANCODE_R) || button(SDL_GAMEPAD_BUTTON_EAST);
     bool camera = key(SDL_SCANCODE_C) || button(SDL_GAMEPAD_BUTTON_NORTH);
     bool help = key(SDL_SCANCODE_H) || key(SDL_SCANCODE_F1) || button(SDL_GAMEPAD_BUTTON_WEST);
+    bool mission = key(SDL_SCANCODE_M);
     bool quitKey = key(SDL_SCANCODE_ESCAPE) || button(SDL_GAMEPAD_BUTTON_BACK);
     m_pauseEdge = pause && !m_prevPause;
     m_resetEdge = reset && !m_prevReset;
     m_cameraEdge = camera && !m_prevCamera;
     m_helpEdge = help && !m_prevHelp;
+    m_missionEdge = mission && !m_prevMission;
     if (quitKey && !m_prevQuitKey)
     {
         m_quit = true;
@@ -241,6 +245,7 @@ void Input::sample()
     m_prevReset = reset;
     m_prevCamera = camera;
     m_prevHelp = help;
+    m_prevMission = mission;
     m_prevQuitKey = quitKey;
 }
 
@@ -272,6 +277,11 @@ bool Input::cameraEdge() const
 bool Input::helpEdge() const
 {
     return m_helpEdge;
+}
+
+bool Input::missionEdge() const
+{
+    return m_missionEdge;
 }
 
 const std::string& Input::padName() const

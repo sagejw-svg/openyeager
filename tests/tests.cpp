@@ -1,11 +1,17 @@
 #include "Aircraft.h"
+#include "FlightFiles.h"
 #include "FlightModel.h"
 #include "HudFont.h"
 #include "Install.h"
 #include "LibArchive.h"
+#include "Lzss.h"
+#include "MissionScript.h"
+#include "Scenario.h"
 #include "Sha256.h"
+#include "Skirmish.h"
 #include "Types.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <fstream>
@@ -258,6 +264,165 @@ int litPixels(const std::string& text)
     return count;
 }
 
+std::vector<std::uint8_t> lzssLiterals(const std::vector<std::uint8_t>& raw)
+{
+    std::vector<std::uint8_t> out;
+    out.push_back(static_cast<std::uint8_t>(raw.size() & 0xff));
+    out.push_back(static_cast<std::uint8_t>((raw.size() >> 8) & 0xff));
+    out.push_back(static_cast<std::uint8_t>((raw.size() >> 16) & 0xff));
+    out.push_back(static_cast<std::uint8_t>((raw.size() >> 24) & 0xff));
+    std::size_t at = 0;
+    while (at < raw.size())
+    {
+        std::size_t count = std::min<std::size_t>(8, raw.size() - at);
+        std::uint8_t flags = 0;
+        for (std::size_t bit = 0; bit < count; ++bit)
+        {
+            flags = static_cast<std::uint8_t>(flags | (1u << bit));
+        }
+        out.push_back(flags);
+        for (std::size_t bit = 0; bit < count; ++bit)
+        {
+            out.push_back(raw[at + bit]);
+        }
+        at += count;
+    }
+    return out;
+}
+
+void testFormatsAndFight()
+{
+    std::vector<std::uint8_t> hi = lzssLiterals({'H', 'i'});
+    yeager::Result<std::vector<std::uint8_t>> text = yeager::lzssDecompress(hi);
+    CHECK(text.ok());
+    if (text.ok())
+    {
+        CHECK(text.value.size() == 2);
+        CHECK(text.value[0] == 'H');
+        CHECK(text.value[1] == 'i');
+    }
+
+    std::vector<std::uint8_t> spaces = {3, 0, 0, 0, 0x00, 0x00, 0x00};
+    yeager::Result<std::vector<std::uint8_t>> gap = yeager::lzssDecompress(spaces);
+    CHECK(gap.ok());
+    if (gap.ok())
+    {
+        CHECK(gap.value.size() == 3);
+        CHECK(gap.value[0] == 0x20 && gap.value[1] == 0x20 && gap.value[2] == 0x20);
+    }
+
+    std::vector<std::uint8_t> fmd(298, 0);
+    fmd[0x08] = 144;
+    fmd[0x09] = 1;
+    fmd[0xBC] = 0x40;
+    fmd[0xBD] = 0x1F;
+    fmd[0xDE] = 8;
+    fmd[0xCC] = 6;
+    int ceiling = 30000 << 8;
+    fmd[0x112] = static_cast<std::uint8_t>(ceiling & 0xff);
+    fmd[0x113] = static_cast<std::uint8_t>((ceiling >> 8) & 0xff);
+    fmd[0x114] = static_cast<std::uint8_t>((ceiling >> 16) & 0xff);
+    fmd[0x115] = static_cast<std::uint8_t>((ceiling >> 24) & 0xff);
+    std::vector<std::uint8_t> packed = lzssLiterals(fmd);
+    yeager::LibFile member;
+    member.name = "P51.FMD";
+    member.bytes = packed;
+    member.encoding = 1;
+    yeager::Result<std::vector<std::uint8_t>> image = yeager::writeLib({member});
+    CHECK(image.ok());
+    yeager::Result<yeager::LibArchive> archive = yeager::LibArchive::parse(image.value, "2b.lib");
+    CHECK(archive.ok());
+    if (archive.ok())
+    {
+        const yeager::LibEntry* entry = archive.value.find("p51.fmd");
+        CHECK(entry != nullptr);
+        if (entry != nullptr)
+        {
+            yeager::Result<std::vector<std::uint8_t>> body = archive.value.readDecoded(*entry);
+            CHECK(body.ok());
+            if (body.ok())
+            {
+                yeager::Result<yeager::FlightCard> card = yeager::readFlightCard(body.value, {}, 0);
+                CHECK(card.ok());
+                if (card.ok())
+                {
+                    CHECK(card.value.grossWeightLb == 8000);
+                    CHECK(card.value.ceilingFt == 30000);
+                    CHECK(card.value.displayName == std::string("P-51D Mustang"));
+                    CHECK(card.value.sandbox.massKg > 3000.f);
+                    CHECK(card.value.sandbox.gLimit == 8.f);
+                }
+            }
+        }
+    }
+
+    std::vector<std::uint8_t> catalog(164, 0);
+    catalog[0] = 0;
+    catalog[1] = 0;
+    catalog[3] = 0;
+    catalog[4] = 4;
+    catalog[5] = 1;
+    const char* title = "TEST SWEEP";
+    for (int i = 0; title[i] != 0; ++i)
+    {
+        catalog[0x0F + i] = static_cast<std::uint8_t>(title[i]);
+    }
+    const char* module = "SWEEP.S";
+    for (int i = 0; module[i] != 0; ++i)
+    {
+        catalog[0x2D + i] = static_cast<std::uint8_t>(module[i]);
+    }
+    yeager::Result<std::vector<yeager::ScenarioRecord>> records = yeager::readScenarioCatalog(catalog);
+    CHECK(records.ok());
+    if (records.ok())
+    {
+        CHECK(records.value.size() == 1);
+        CHECK(records.value[0].title == "TEST SWEEP");
+        CHECK(records.value[0].opponentClass == 4);
+        CHECK(records.value[0].moduleName == "SWEEP.S");
+    }
+
+    std::vector<std::uint8_t> mission = {
+        0x19, 0x63, 0x20, 0x06, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x95, 0x00, 0x02, 0x00,
+        0x00, 0xE8, 0x03, 0x00, 0xD0, 0x07, 0x00, 0x00, 0x00, 0xFF, 0xFF};
+    yeager::Result<yeager::MissionModule> parsed = yeager::readMissionModule(mission, "SWEEP.S");
+    CHECK(parsed.ok());
+    if (parsed.ok())
+    {
+        CHECK(parsed.value.playerAircraftSet);
+        CHECK(parsed.value.playerAircraft == 0);
+        CHECK(parsed.value.objects.size() == 1);
+        if (!parsed.value.objects.empty())
+        {
+            CHECK(parsed.value.objects[0].hasPosition);
+            CHECK(std::fabs(parsed.value.objects[0].xMeters - 1000.f * 0.3048f) < 0.2f);
+        }
+    }
+
+    yeager::Skirmish fight = yeager::makeRangeDrill(yeager::builtinArrow());
+    fight.player.position = yeager::Vec3(0.f, 400.f, 0.f);
+    fight.player.orientation = yeager::Quat::identity();
+    fight.player.velocity = yeager::Vec3(80.f, 0.f, 0.f);
+    fight.bandit.position = yeager::Vec3(24.f, 400.f, 0.f);
+    float before = fight.banditHp;
+    yeager::PilotInput shooting;
+    shooting.fire = true;
+    yeager::stepSkirmish(fight, shooting, 0.02f);
+    CHECK(fight.banditHp < before);
+
+    yeager::Skirmish turning = yeager::makeRangeDrill(yeager::builtinArrow());
+    turning.bandit.position = yeager::Vec3(0.f, 500.f, 0.f);
+    turning.bandit.orientation = yeager::Quat::identity();
+    turning.player.position = yeager::Vec3(0.f, 500.f, 400.f);
+    yeager::PilotInput idle;
+    for (int i = 0; i < 8; ++i)
+    {
+        yeager::stepSkirmish(turning, idle, 0.1f);
+    }
+    yeager::Vec3 nose = turning.bandit.orientation.rotate(yeager::Vec3(1.f, 0.f, 0.f));
+    CHECK(nose.z > 0.1f);
+}
+
 void testFont()
 {
     int blank = litPixels("");
@@ -276,6 +441,7 @@ int main()
     testLib();
     testAircraftAndFlight();
     testInstallScanner();
+    testFormatsAndFight();
     testFont();
     if (g_failed != 0)
     {

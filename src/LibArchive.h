@@ -10,11 +10,19 @@
 namespace yeager
 {
 
+enum class LibEncoding : std::uint8_t
+{
+    Raw = 0,
+    Lzss = 1,
+    Pic = 3,
+};
+
 struct LibEntry
 {
     std::string name;
     std::uint32_t offset;
     std::uint32_t size;
+    LibEncoding encoding;
 };
 
 // In-memory view of one Electronic Arts EALIB archive.
@@ -27,7 +35,9 @@ public:
 
     const std::vector<LibEntry>& entries() const;
     const std::vector<std::uint8_t>& bytes() const;
+    const LibEntry* find(const std::string& name) const;
     std::vector<std::uint8_t> read(const LibEntry& entry) const;
+    Result<std::vector<std::uint8_t>> readDecoded(const LibEntry& entry) const;
 
 private:
     std::vector<LibEntry> m_entries;
@@ -38,6 +48,12 @@ struct LibFile
 {
     std::string name;
     std::vector<std::uint8_t> bytes;
+    std::uint8_t encoding;
+
+    LibFile()
+        : encoding(0)
+    {
+    }
 };
 
 // Builds a canonical EALIB image. Used by tests and by anyone making a synthetic fixture.

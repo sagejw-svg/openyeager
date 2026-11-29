@@ -29,17 +29,17 @@ std::string exeDirectoryOf(const char* argv0)
 void printHelp()
 {
     std::cout
-        << "Open Yeager 0.1.0\n"
+        << "Open Yeager 0.2.0\n"
         << "Unofficial clean-room sandbox inspired by Chuck Yeager's Air Combat.\n\n"
-        << "  open-yeager [--data DIR] [--aircraft FILE]\n"
+        << "  open-yeager [--data DIR] [--aircraft FILE] [--drill]\n"
         << "               [--width N] [--height N]\n"
         << "               [--screenshot FILE] [--frames N]\n"
         << "               [--headless --seconds N]\n\n"
-        << "With no --data folder the built-in Arrow still flies.\n"
-        << "Point --data at your own DOS v1.0 install. Those files are read in place\n"
-        << "and are never shipped with this program.\n\n"
+        << "With no --data folder the built-in Arrow still flies. --drill or M\n"
+        << "starts a one-bandit fight. With a DOS v1.0 folder, the first easy\n"
+        << "historic mission that names an opponent is loaded from the libraries.\n\n"
         << "Keyboard: S/Down stick back, W/Up stick forward, A/D roll, Q/E rudder,\n"
-        << "Z/X throttle, Space guns (visual only), C camera, P pause, R reset, H help.\n"
+        << "Z/X throttle, Space guns, C camera, P pause, R reset, M drill, H help.\n"
         << "Gamepad: left stick pitch/roll, right stick rudder, triggers throttle,\n"
         << "A fire, Y camera, X help, B reset, Start pause, Back quit.\n";
 }
@@ -111,6 +111,10 @@ int main(int argc, char** argv)
         else if (arg == "--headless")
         {
             headless = true;
+        }
+        else if (arg == "--drill")
+        {
+            config.drill = true;
         }
         else if (arg == "--data")
         {
