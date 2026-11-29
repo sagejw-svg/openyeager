@@ -23,9 +23,15 @@ struct AppConfig
 {
     std::string dataDir;
     bool sawDataKey;
+    bool invertPitchKeyboard;
+    bool invertPitchGamepad;
+    bool invertPitchStick;
 
     AppConfig()
         : sawDataKey(false)
+        , invertPitchKeyboard(false)
+        , invertPitchGamepad(false)
+        , invertPitchStick(false)
     {
     }
 };

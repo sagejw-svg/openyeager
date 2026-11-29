@@ -54,6 +54,9 @@ Input::Input()
     , m_prevStickSetup(false)
     , m_prevQuitKey(false)
     , m_questionHelp(false)
+    , m_invertKeyboard(false)
+    , m_invertGamepad(false)
+    , m_invertStick(false)
 {
 }
 
@@ -298,15 +301,21 @@ void Input::sample()
     float roll = 0.f;
     float yaw = 0.f;
     float throttle = 0.f;
+    float keysPitch = 0.f;
 
     if (key(SDL_SCANCODE_S) || key(SDL_SCANCODE_DOWN))
     {
-        pitch += 1.f;
+        keysPitch += 1.f;
     }
     if (key(SDL_SCANCODE_W) || key(SDL_SCANCODE_UP))
     {
-        pitch -= 1.f;
+        keysPitch -= 1.f;
     }
+    if (m_invertKeyboard)
+    {
+        keysPitch = -keysPitch;
+    }
+    pitch += keysPitch;
     if (key(SDL_SCANCODE_A) || key(SDL_SCANCODE_LEFT))
     {
         roll -= 1.f;
@@ -345,7 +354,7 @@ void Input::sample()
     const GamepadFlight padFlight = flightFromGamepad(padSample);
     if (padFlight.pitch != 0.f)
     {
-        pitch = padFlight.pitch;
+        pitch = m_invertGamepad ? -padFlight.pitch : padFlight.pitch;
     }
     if (padFlight.roll != 0.f)
     {
@@ -379,7 +388,7 @@ void Input::sample()
         float stickYaw = shaped(m_profile.yaw, false);
         if (m_profile.pitch.index >= 0)
         {
-            pitch = stickPitch;
+            pitch = m_invertStick ? -stickPitch : stickPitch;
         }
         if (m_profile.roll.index >= 0)
         {
@@ -576,6 +585,28 @@ float Input::stickRawAxis(int index) const
 const StickProfile& Input::stickProfile() const
 {
     return m_profile;
+}
+
+void Input::setPitchInvert(bool keyboard, bool gamepad, bool stick)
+{
+    m_invertKeyboard = keyboard;
+    m_invertGamepad = gamepad;
+    m_invertStick = stick;
+}
+
+bool Input::invertPitchKeyboard() const
+{
+    return m_invertKeyboard;
+}
+
+bool Input::invertPitchGamepad() const
+{
+    return m_invertGamepad;
+}
+
+bool Input::invertPitchStick() const
+{
+    return m_invertStick;
 }
 
 void Input::setStickProfile(const StickProfile& profile)

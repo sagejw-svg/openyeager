@@ -178,6 +178,7 @@ Do not commit what `extract` writes.
 | Action | Keyboard | Xbox pad (no setup) |
 | --- | --- | --- |
 | Stick back / forward | S or Down / W or Up | Left stick, back is nose up |
+| Invert pitch | I toggles keyboard, pad, and stick together | F2 rows set each one |
 | Roll | A D or Left Right | Left stick |
 | Rudder | Q E | Bumpers, or the right stick |
 | Throttle | Z down, X up (also Shift, Ctrl, Page Up/Down, - =) | Right trigger up, left trigger down |
@@ -201,7 +202,12 @@ has to be written in `stick.cfg` for that pad. F2 and `stick.cfg` still remap a
 flight stick, and while that stick is connected its axes override the pad.
 
 Stick back raises the nose. That is the flight-sim direction, not the
-"up arrow climbs" direction.
+"up arrow climbs" direction. I flips that for the keyboard, the gamepad, and
+the flight stick together and saves it. F2 has a row for each device. The
+file is `open-yeager.cfg` with `invert_pitch=1`, or the three
+`invert_pitch_keyboard`, `invert_pitch_gamepad`, and `invert_pitch_stick`
+lines. Default is 0, stick back still raises the nose. The I key inside F2
+still inverts the selected hardware axis, which is calibration, not this preference.
 
 ## Flight sticks
 

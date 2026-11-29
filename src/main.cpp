@@ -54,6 +54,8 @@ void printHelp()
         << "Z/X throttle, Space guns, C camera, L classic look, T time of day,\n"
         << "K clean HUD, V cockpit era, P pause, R reset, M drill, F2 stick, H or ? help.\n"
         << "Sound: F6/F7 master volume, F8 mute. G launches a missile in Korea or Vietnam.\n"
+        << "I toggles pitch invert for keyboard, gamepad, and stick together. Default is\n"
+        << "stick back = nose up. F2 sets each device on its own. Saved in open-yeager.cfg.\n"
         << "Mission list: [ ] enemy count, comma/period era, B starts that sandbox fight.\n"
         << "Xbox pad, no setup: left stick pitch/roll with stick back = nose up,\n"
         << "right trigger throttle up, left trigger throttle down, bumpers rudder,\n"
@@ -266,6 +268,9 @@ int main(int argc, char** argv)
             {
                 std::cout << "Data folder: " << config.dataDir << "\n";
             }
+            config.invertPitchKeyboard = saved.invertPitchKeyboard;
+            config.invertPitchGamepad = saved.invertPitchGamepad;
+            config.invertPitchStick = saved.invertPitchStick;
         }
         else if (!std::filesystem::exists(paths.configFile))
         {

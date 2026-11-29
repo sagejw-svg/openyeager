@@ -23,6 +23,9 @@ struct GameConfig
     std::string exeDirectory;
     std::string logPath;
     std::string stickPath;
+    bool invertPitchKeyboard;
+    bool invertPitchGamepad;
+    bool invertPitchStick;
 
     GameConfig()
         : width(1280)
@@ -34,6 +37,9 @@ struct GameConfig
         , holdFire(false)
         , camera(0)
         , hour(11.f)
+        , invertPitchKeyboard(false)
+        , invertPitchGamepad(false)
+        , invertPitchStick(false)
     {
     }
 };

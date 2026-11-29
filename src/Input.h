@@ -46,6 +46,10 @@ public:
     float stickRawAxis(int index) const;
     const StickProfile& stickProfile() const;
     void setStickProfile(const StickProfile& profile);
+    void setPitchInvert(bool keyboard, bool gamepad, bool stick);
+    bool invertPitchKeyboard() const;
+    bool invertPitchGamepad() const;
+    bool invertPitchStick() const;
     bool saveStickConfig(std::string& error);
     const std::filesystem::path& stickConfigPath() const;
 
@@ -95,6 +99,9 @@ private:
     bool m_prevStickSetup;
     bool m_prevQuitKey;
     bool m_questionHelp;
+    bool m_invertKeyboard;
+    bool m_invertGamepad;
+    bool m_invertStick;
     std::string m_controllerNotice;
 
     void openGamepad(SDL_JoystickID id);

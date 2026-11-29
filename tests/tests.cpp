@@ -536,13 +536,24 @@ void testAppConfig()
     std::filesystem::remove_all(dir);
     const std::filesystem::path cfg = dir / "open-yeager.cfg";
     yeager::AppConfig written;
+    written.sawDataKey = true;
     written.dataDir = "C:\\Games\\Yeager\\DOS v1.0";
+    written.invertPitchGamepad = true;
     std::string error;
     CHECK(yeager::saveAppConfig(cfg, written, error));
     yeager::AppConfig loaded;
     CHECK(yeager::loadAppConfig(cfg, loaded, error));
     CHECK(loaded.sawDataKey);
     CHECK(loaded.dataDir == written.dataDir);
+    CHECK(!loaded.invertPitchKeyboard);
+    CHECK(loaded.invertPitchGamepad);
+    CHECK(!loaded.invertPitchStick);
+
+    std::ofstream global(cfg, std::ios::binary | std::ios::trunc);
+    global << "invert_pitch=1\n";
+    global.close();
+    CHECK(yeager::loadAppConfig(cfg, loaded, error));
+    CHECK(loaded.invertPitchKeyboard && loaded.invertPitchGamepad && loaded.invertPitchStick);
 
     std::ofstream extra(cfg, std::ios::binary | std::ios::trunc);
     extra << "# comment\n\ndata=\n";

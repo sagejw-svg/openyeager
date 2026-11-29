@@ -98,6 +98,11 @@ bool loadAppConfig(const std::filesystem::path& path, AppConfig& config, std::st
         return false;
     }
     config = AppConfig();
+    bool sawKeyboard = false;
+    bool sawGamepad = false;
+    bool sawStick = false;
+    bool global = false;
+    bool sawGlobal = false;
     std::string line;
     bool first = true;
     while (std::getline(input, line))
@@ -127,10 +132,46 @@ bool loadAppConfig(const std::filesystem::path& path, AppConfig& config, std::st
         {
             value = value.substr(1, value.size() - 2);
         }
+        const bool on = value == "1" || value == "true" || value == "yes";
         if (key == "data")
         {
             config.dataDir = value;
             config.sawDataKey = true;
+        }
+        else if (key == "invert_pitch_keyboard")
+        {
+            config.invertPitchKeyboard = on;
+            sawKeyboard = true;
+        }
+        else if (key == "invert_pitch_gamepad")
+        {
+            config.invertPitchGamepad = on;
+            sawGamepad = true;
+        }
+        else if (key == "invert_pitch_stick")
+        {
+            config.invertPitchStick = on;
+            sawStick = true;
+        }
+        else if (key == "invert_pitch")
+        {
+            global = on;
+            sawGlobal = true;
+        }
+    }
+    if (sawGlobal)
+    {
+        if (!sawKeyboard)
+        {
+            config.invertPitchKeyboard = global;
+        }
+        if (!sawGamepad)
+        {
+            config.invertPitchGamepad = global;
+        }
+        if (!sawStick)
+        {
+            config.invertPitchStick = global;
         }
     }
     return true;
@@ -148,8 +189,16 @@ bool saveAppConfig(const std::filesystem::path& path, const AppConfig& config, s
         error = "Could not write " + pathToUtf8(path);
         return false;
     }
-    output << "# Open Yeager data folder. Leave data empty to fly the built-in Arrow.\n";
-    output << "data=" << config.dataDir << "\n";
+    output << "# Open Yeager settings. data is your DOS v1.0 folder. invert_pitch 1 flips stick-back.\n";
+    if (config.sawDataKey)
+    {
+        output << "data=" << config.dataDir << "\n";
+    }
+    const bool all = config.invertPitchKeyboard && config.invertPitchGamepad && config.invertPitchStick;
+    output << "invert_pitch=" << (all ? 1 : 0) << "\n";
+    output << "invert_pitch_keyboard=" << (config.invertPitchKeyboard ? 1 : 0) << "\n";
+    output << "invert_pitch_gamepad=" << (config.invertPitchGamepad ? 1 : 0) << "\n";
+    output << "invert_pitch_stick=" << (config.invertPitchStick ? 1 : 0) << "\n";
     if (!output)
     {
         error = "Could not write " + pathToUtf8(path);

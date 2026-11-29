@@ -315,7 +315,29 @@ int runGame(const GameConfig& config)
         SDL_GL_SetSwapInterval(0);
     }
 
+    std::string controllerToast;
+    float controllerToastLeft = 0.f;
     Input input;
+    input.setPitchInvert(config.invertPitchKeyboard, config.invertPitchGamepad, config.invertPitchStick);
+    auto persistPitch = [&]()
+    {
+        UserPaths paths = userPaths();
+        AppConfig cfg;
+        std::string err;
+        loadAppConfig(paths.configFile, cfg, err);
+        cfg.invertPitchKeyboard = input.invertPitchKeyboard();
+        cfg.invertPitchGamepad = input.invertPitchGamepad();
+        cfg.invertPitchStick = input.invertPitchStick();
+        if (!saveAppConfig(paths.configFile, cfg, err))
+        {
+            std::cout << err << "\n";
+        }
+    };
+    auto pitchToast = [&](const std::string& text)
+    {
+        controllerToast = text;
+        controllerToastLeft = 2.5f;
+    };
     const std::filesystem::path stickPath =
         config.stickPath.empty() ? userPaths().stickFile : pathFromUtf8(config.stickPath);
     std::string stickDirError;
@@ -336,8 +358,6 @@ int runGame(const GameConfig& config)
     bool help = false;
     bool classic = config.classic;
     bool cleanHud = false;
-    std::string controllerToast;
-    float controllerToastLeft = 0.f;
     float hour = config.hour;
     float clock = 0.f;
     int era = fight.era;
@@ -479,6 +499,13 @@ int runGame(const GameConfig& config)
             {
                 missilePulse = true;
             }
+            if (!missionMenu && !stickMenu && tapped(SDL_SCANCODE_I))
+            {
+                const bool invert = !(input.invertPitchKeyboard() && input.invertPitchGamepad() && input.invertPitchStick());
+                input.setPitchInvert(invert, invert, invert);
+                persistPitch();
+                pitchToast(invert ? "Pitch: inverted" : "Pitch: normal");
+            }
             if (tapped(SDL_SCANCODE_F8))
             {
                 audio.settings().muted = !audio.settings().muted;
@@ -538,11 +565,11 @@ int runGame(const GameConfig& config)
             AxisTune* tunes[] = {&edited.roll, &edited.pitch, &edited.yaw, &edited.throttle};
             if (pressed(SDL_SCANCODE_UP))
             {
-                stickRow = (stickRow + 8) % 9;
+                stickRow = (stickRow + 11) % 12;
             }
             if (pressed(SDL_SCANCODE_DOWN))
             {
-                stickRow = (stickRow + 1) % 9;
+                stickRow = (stickRow + 1) % 12;
             }
             int* buttons[] = {
                 &edited.buttonFire, &edited.buttonView, &edited.buttonPause, &edited.buttonReset, &edited.buttonMission};
@@ -587,7 +614,7 @@ int runGame(const GameConfig& config)
                     tune.curve = clampf(tune.curve + 0.1f, 0.4f, 3.f);
                 }
             }
-            else
+            else if (stickRow < 9)
             {
                 int& button = *buttons[stickRow - 4];
                 if (pressed(SDL_SCANCODE_LEFT))
@@ -602,6 +629,28 @@ int runGame(const GameConfig& config)
                 {
                     button = -1;
                 }
+            }
+            else if (pressed(SDL_SCANCODE_LEFT) || pressed(SDL_SCANCODE_RIGHT))
+            {
+                const int which = stickRow - 9;
+                const bool next = which == 0 ? !input.invertPitchKeyboard()
+                    : which == 1 ? !input.invertPitchGamepad()
+                                 : !input.invertPitchStick();
+                if (which == 0)
+                {
+                    input.setPitchInvert(next, input.invertPitchGamepad(), input.invertPitchStick());
+                }
+                else if (which == 1)
+                {
+                    input.setPitchInvert(input.invertPitchKeyboard(), next, input.invertPitchStick());
+                }
+                else
+                {
+                    input.setPitchInvert(input.invertPitchKeyboard(), input.invertPitchGamepad(), next);
+                }
+                persistPitch();
+                pitchToast(std::string(which == 0 ? "Keyboard" : which == 1 ? "Gamepad" : "Stick") +
+                           (next ? " pitch: inverted" : " pitch: normal"));
             }
             if (!input.stickName().empty())
             {
@@ -904,7 +953,9 @@ int runGame(const GameConfig& config)
         {
             line("STICK SETUP  F2 SAVES", 0.95f, 0.9f, 0.55f);
             line(input.stickConnected() ? input.stickName() : "NO STICK CONNECTED", 0.86f, 0.95f, 0.78f);
-            const char* rows[] = {"ROLL", "PITCH", "YAW", "THROTTLE", "FIRE", "VIEW", "PAUSE", "RESET", "MISSION"};
+            const char* rows[] = {
+                "ROLL", "PITCH", "YAW", "THROTTLE", "FIRE", "VIEW", "PAUSE", "RESET", "MISSION",
+                "KB PITCH", "PAD PITCH", "STICK PITCH"};
             AxisTune tunes[] = {
                 input.stickProfile().roll,
                 input.stickProfile().pitch,
@@ -916,11 +967,17 @@ int runGame(const GameConfig& config)
                 input.stickProfile().buttonPause,
                 input.stickProfile().buttonReset,
                 input.stickProfile().buttonMission};
-            for (int row = 0; row < 9; ++row)
+            const bool prefer[] = {
+                input.invertPitchKeyboard(), input.invertPitchGamepad(), input.invertPitchStick()};
+            for (int row = 0; row < 12; ++row)
             {
                 std::string text = (row == stickRow ? "> " : "  ");
                 text += rows[row];
-                if (row < 4)
+                if (row >= 9)
+                {
+                    text += prefer[row - 9] ? " INVERTED" : " NORMAL";
+                }
+                else if (row < 4)
                 {
                     text += " AXIS " + std::to_string(tunes[row].index);
                     text += tunes[row].invert ? " INV" : "    ";
@@ -937,7 +994,7 @@ int runGame(const GameConfig& config)
                 }
                 line(text, row == stickRow ? 0.95f : 0.75f, 0.9f, 0.55f);
             }
-            line("ARROWS BIND   I INVERT   [ ] DEADZONE   , . CURVE", 0.7f, 0.75f, 0.68f);
+            line("ARROWS BIND   I AXIS INVERT   LEFT RIGHT PREFERENCE", 0.7f, 0.75f, 0.68f);
             line(pathToUtf8(input.stickConfigPath()), 0.55f, 0.6f, 0.55f);
         }
         else if (!cleanHud)
@@ -1097,7 +1154,7 @@ int runGame(const GameConfig& config)
         if (help)
         {
             const char* helpLines[] = {
-                "LEFT STICK PITCH ROLL   STICK BACK NOSE UP",
+                "LEFT STICK PITCH ROLL   STICK BACK NOSE UP   I INVERTS",
                 "RT THROTTLE UP   LT THROTTLE DOWN",
                 "LB RB RUDDER   RIGHT STICK ALSO YAWS",
                 "A FIRE   Y CAMERA   X ERA   B RESET",
