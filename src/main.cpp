@@ -1,0 +1,195 @@
+#include "Aircraft.h"
+#include "FlightModel.h"
+#include "Game.h"
+
+#include <SDL3/SDL_main.h>
+
+#include <cmath>
+#include <iostream>
+#include <string>
+
+namespace
+{
+
+std::string exeDirectoryOf(const char* argv0)
+{
+    if (!argv0)
+    {
+        return {};
+    }
+    std::error_code error;
+    std::filesystem::path absolute = std::filesystem::absolute(yeager::pathFromUtf8(argv0), error);
+    if (error)
+    {
+        return {};
+    }
+    return yeager::pathToUtf8(absolute.parent_path());
+}
+
+void printHelp()
+{
+    std::cout
+        << "Open Yeager 0.1.0\n"
+        << "Unofficial clean-room sandbox inspired by Chuck Yeager's Air Combat.\n\n"
+        << "  open-yeager [--data DIR] [--aircraft FILE]\n"
+        << "               [--width N] [--height N]\n"
+        << "               [--screenshot FILE] [--frames N]\n"
+        << "               [--headless --seconds N]\n\n"
+        << "With no --data folder the built-in Arrow still flies.\n"
+        << "Point --data at your own DOS v1.0 install. Those files are read in place\n"
+        << "and are never shipped with this program.\n\n"
+        << "Keyboard: S/Down stick back, W/Up stick forward, A/D roll, Q/E rudder,\n"
+        << "Z/X throttle, Space guns (visual only), C camera, P pause, R reset, H help.\n"
+        << "Gamepad: left stick pitch/roll, right stick rudder, triggers throttle,\n"
+        << "A fire, Y camera, X help, B reset, Start pause, Back quit.\n";
+}
+
+bool takeValue(int argc, char** argv, int& index, const char* name, std::string& out)
+{
+    if (index + 1 >= argc)
+    {
+        std::cerr << name << " needs a value\n";
+        return false;
+    }
+    ++index;
+    out = argv[index];
+    return true;
+}
+
+int runHeadless(const yeager::GameConfig& config, float seconds)
+{
+    std::filesystem::path aircraftPath = yeager::findAircraftFile(yeager::pathFromUtf8(config.exeDirectory), config.aircraftPath);
+    yeager::AircraftDef aircraft = yeager::builtinArrow();
+    if (!aircraftPath.empty())
+    {
+        yeager::Result<yeager::AircraftDef> loaded = yeager::loadAircraft(aircraftPath);
+        if (!loaded.ok())
+        {
+            std::cerr << loaded.error << "\n";
+            return 1;
+        }
+        aircraft = loaded.value;
+    }
+
+    yeager::FlightState state = yeager::makeStartState(aircraft);
+    yeager::PilotInput handsOff;
+    const float dt = 1.f / 120.f;
+    const int steps = static_cast<int>(seconds / dt);
+    for (int i = 0; i < steps; ++i)
+    {
+        yeager::stepFlight(state, aircraft, handsOff, dt);
+    }
+    std::cout << "headless " << aircraft.name << " t=" << seconds << "s"
+              << " ias=" << state.indicatedMps << " alt=" << state.position.y << " hdg=" << yeager::headingDegrees(state)
+              << " g=" << state.gLoad << "\n";
+    if (!std::isfinite(state.position.y) || !std::isfinite(state.indicatedMps) || state.position.y < 20.f ||
+        state.indicatedMps < 40.f || state.position.y > 8000.f)
+    {
+        std::cerr << "headless flight left the expected envelope\n";
+        return 1;
+    }
+    return 0;
+}
+
+} // namespace
+
+int main(int argc, char** argv)
+{
+    yeager::GameConfig config;
+    config.exeDirectory = exeDirectoryOf(argc > 0 ? argv[0] : nullptr);
+    bool headless = false;
+    float seconds = 5.f;
+    bool help = false;
+
+    for (int i = 1; i < argc; ++i)
+    {
+        std::string arg = argv[i];
+        if (arg == "--help" || arg == "-h")
+        {
+            help = true;
+        }
+        else if (arg == "--headless")
+        {
+            headless = true;
+        }
+        else if (arg == "--data")
+        {
+            if (!takeValue(argc, argv, i, "--data", config.dataDir))
+            {
+                return 1;
+            }
+        }
+        else if (arg == "--aircraft")
+        {
+            if (!takeValue(argc, argv, i, "--aircraft", config.aircraftPath))
+            {
+                return 1;
+            }
+        }
+        else if (arg == "--screenshot")
+        {
+            if (!takeValue(argc, argv, i, "--screenshot", config.screenshotPath))
+            {
+                return 1;
+            }
+        }
+        else if (arg == "--width")
+        {
+            std::string value;
+            if (!takeValue(argc, argv, i, "--width", value))
+            {
+                return 1;
+            }
+            config.width = std::stoi(value);
+        }
+        else if (arg == "--height")
+        {
+            std::string value;
+            if (!takeValue(argc, argv, i, "--height", value))
+            {
+                return 1;
+            }
+            config.height = std::stoi(value);
+        }
+        else if (arg == "--frames")
+        {
+            std::string value;
+            if (!takeValue(argc, argv, i, "--frames", value))
+            {
+                return 1;
+            }
+            config.screenshotFrame = std::stoi(value);
+        }
+        else if (arg == "--seconds")
+        {
+            std::string value;
+            if (!takeValue(argc, argv, i, "--seconds", value))
+            {
+                return 1;
+            }
+            seconds = std::stof(value);
+        }
+        else
+        {
+            std::cerr << "Unknown argument: " << arg << "\n";
+            printHelp();
+            return 1;
+        }
+    }
+
+    if (help)
+    {
+        printHelp();
+        return 0;
+    }
+    if (config.width < 320 || config.height < 240)
+    {
+        std::cerr << "Window size is too small\n";
+        return 1;
+    }
+    if (headless)
+    {
+        return runHeadless(config, seconds);
+    }
+    return yeager::runGame(config);
+}

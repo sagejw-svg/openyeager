@@ -1,0 +1,34 @@
+# Build trees
+/build/
+/out/
+/cmake-build-*/
+CMakeUserPresets.json
+compile_commands.json
+
+# Runtime logs and local captures
+/open-yeager.log
+/shots/
+*.ppm
+
+# Original Chuck Yeager's Air Combat data.
+# The player points the program at their own DOS v1.0 folder.
+# Never commit the install, an extract, or a conversion of those files.
+/game/
+/gamedata/
+/original/
+/yeager-data/
+/extract/
+*.LIB
+*.lib
+YEAGER.EXE
+yeager.exe
+YEAGER.CFG
+yeager.cfg
+
+# Editor and OS junk
+.vs/
+.idea/
+.DS_Store
+*.user
+*.suo
+Thumbs.db

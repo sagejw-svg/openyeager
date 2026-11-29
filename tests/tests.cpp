@@ -1,0 +1,287 @@
+#include "Aircraft.h"
+#include "FlightModel.h"
+#include "HudFont.h"
+#include "Install.h"
+#include "LibArchive.h"
+#include "Sha256.h"
+#include "Types.h"
+
+#include <cmath>
+#include <cstdint>
+#include <fstream>
+#include <iostream>
+#include <vector>
+
+namespace
+{
+
+int g_failed = 0;
+
+void check(bool condition, const char* text, int line)
+{
+    if (!condition)
+    {
+        std::cerr << "FAIL " << line << ": " << text << "\n";
+        ++g_failed;
+    }
+}
+
+#define CHECK(cond) check((cond), #cond, __LINE__)
+
+std::string hexOf(const std::string& text)
+{
+    std::array<std::uint8_t, 32> digest = yeager::Sha256::hash(reinterpret_cast<const std::uint8_t*>(text.data()), text.size());
+    return yeager::Sha256::toHex(digest);
+}
+
+void testSha256()
+{
+    CHECK(hexOf("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    CHECK(hexOf("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+
+    yeager::Sha256 hasher;
+    hasher.update(reinterpret_cast<const std::uint8_t*>("ab"), 2);
+    hasher.update(reinterpret_cast<const std::uint8_t*>("c"), 1);
+    CHECK(yeager::Sha256::toHex(hasher.finish()) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+
+    std::string block(55, 'a');
+    std::array<std::uint8_t, 32> once = yeager::Sha256::hash(reinterpret_cast<const std::uint8_t*>(block.data()), block.size());
+    yeager::Sha256 split;
+    split.update(reinterpret_cast<const std::uint8_t*>(block.data()), 40);
+    split.update(reinterpret_cast<const std::uint8_t*>(block.data() + 40), 15);
+    CHECK(split.finish() == once);
+}
+
+void testMath()
+{
+    yeager::Quat turn = yeager::Quat::fromAxisAngle(yeager::Vec3(0.f, 1.f, 0.f), yeager::kPi * 0.5f);
+    yeager::Vec3 east = turn.rotate(yeager::Vec3(1.f, 0.f, 0.f));
+    CHECK(std::fabs(east.x) < 1.0e-4f);
+    CHECK(std::fabs(east.y) < 1.0e-4f);
+    CHECK(std::fabs(east.z + 1.f) < 1.0e-4f);
+
+    yeager::Mat4 view = yeager::Mat4::lookAt(yeager::Vec3(0.f, 0.f, 0.f), yeager::Vec3(10.f, 0.f, 0.f), yeager::Vec3(0.f, 1.f, 0.f));
+    yeager::Vec3 ahead = view.transformPoint(yeager::Vec3(10.f, 0.f, 0.f));
+    CHECK(std::fabs(ahead.x) < 1.0e-3f);
+    CHECK(std::fabs(ahead.y) < 1.0e-3f);
+    CHECK(std::fabs(ahead.z + 10.f) < 1.0e-3f);
+}
+
+void testLib()
+{
+    std::vector<yeager::LibFile> files(2);
+    files[0].name = "A.TXT";
+    files[0].bytes = {1, 2, 3, 4, 5};
+    files[1].name = "B.BIN";
+    files[1].bytes = {9, 8, 7};
+    yeager::Result<std::vector<std::uint8_t>> image = yeager::writeLib(files);
+    CHECK(image.ok());
+    yeager::Result<yeager::LibArchive> archive = yeager::LibArchive::parse(image.value, "synthetic.lib");
+    CHECK(archive.ok());
+    CHECK(archive.value.entries().size() == 2);
+    CHECK(archive.value.entries()[0].name == "A.TXT");
+    CHECK(archive.value.entries()[0].size == 5);
+    CHECK(archive.value.entries()[1].size == 3);
+    CHECK(archive.value.read(archive.value.entries()[0]) == files[0].bytes);
+    CHECK(archive.value.read(archive.value.entries()[1]) == files[1].bytes);
+
+    std::vector<std::uint8_t> emptyImage = image.value;
+    yeager::Result<std::vector<std::uint8_t>> noFiles = yeager::writeLib({});
+    CHECK(noFiles.ok());
+    yeager::Result<yeager::LibArchive> emptyArchive = yeager::LibArchive::parse(noFiles.value, "empty.lib");
+    CHECK(emptyArchive.ok());
+    CHECK(emptyArchive.value.entries().empty());
+
+    std::vector<std::uint8_t> bad = image.value;
+    bad[0] = 'X';
+    CHECK(!yeager::LibArchive::parse(bad, "bad.lib").ok());
+
+    std::vector<std::uint8_t> truncated{ 'E', 'A', 'L', 'I' };
+    CHECK(!yeager::LibArchive::parse(truncated, "short.lib").ok());
+
+    std::vector<std::uint8_t> narrow = image.value;
+    narrow[7 + 13] = 2;
+    CHECK(!yeager::LibArchive::parse(narrow, "narrow.lib").ok());
+
+    yeager::LibFile sneaky;
+    sneaky.name = "../NO.TXT";
+    sneaky.bytes = {1};
+    CHECK(!yeager::writeLib({sneaky}).ok());
+    CHECK(!yeager::isSafeLibName("A/B"));
+    CHECK(yeager::isSafeLibName("PLANE.DAT"));
+    (void)emptyImage;
+}
+
+void testAircraftAndFlight()
+{
+    yeager::AircraftDef builtin = yeager::builtinArrow();
+    std::filesystem::path json = std::filesystem::path(YEAGER_SOURCE_DIR) / "data" / "aircraft" / "arrow.json";
+    yeager::Result<yeager::AircraftDef> loaded = yeager::loadAircraft(json);
+    CHECK(loaded.ok());
+    if (loaded.ok())
+    {
+        CHECK(loaded.value.name == "Arrow");
+        CHECK(std::fabs(loaded.value.massKg - builtin.massKg) < 0.01f);
+        CHECK(std::fabs(loaded.value.maxThrustN - 22000.f) < 0.01f);
+        CHECK(loaded.value.stallAlphaRad > 0.2f);
+    }
+
+    yeager::FlightState state = yeager::makeStartState(builtin);
+    yeager::PilotInput handsOff;
+    float minAlt = state.position.y;
+    float maxAlt = state.position.y;
+    for (int i = 0; i < 120 * 20; ++i)
+    {
+        yeager::stepFlight(state, builtin, handsOff, 1.f / 120.f);
+        minAlt = std::min(minAlt, state.position.y);
+        maxAlt = std::max(maxAlt, state.position.y);
+    }
+    CHECK(std::isfinite(state.position.y));
+    CHECK(std::isfinite(state.indicatedMps));
+    CHECK(state.position.y > 40.f);
+    CHECK(state.position.y < 4000.f);
+    CHECK(state.indicatedMps > 50.f);
+    CHECK(state.indicatedMps < 250.f);
+    CHECK(maxAlt - minAlt < 2500.f);
+
+    yeager::FlightState pulling = yeager::makeStartState(builtin);
+    yeager::PilotInput back;
+    back.pitch = 1.f;
+    for (int i = 0; i < 120; ++i)
+    {
+        yeager::stepFlight(pulling, builtin, back, 1.f / 120.f);
+    }
+    CHECK(yeager::pitchDegrees(pulling) > 8.f);
+
+    yeager::FlightState rolling = yeager::makeStartState(builtin);
+    yeager::PilotInput right;
+    right.roll = 1.f;
+    for (int i = 0; i < 90; ++i)
+    {
+        yeager::stepFlight(rolling, builtin, right, 1.f / 120.f);
+    }
+    yeager::Vec3 up = rolling.orientation.rotate(yeager::Vec3(0.f, 1.f, 0.f));
+    CHECK(up.z > 0.15f);
+
+    yeager::FlightState grounded = yeager::makeStartState(builtin);
+    grounded.position.y = 0.f;
+    grounded.velocity = yeager::Vec3(0.f, -30.f, 0.f);
+    yeager::stepFlight(grounded, builtin, handsOff, 1.f / 120.f);
+    CHECK(grounded.onGround);
+    CHECK(std::fabs(grounded.position.y - builtin.gearHeightM) < 0.02f);
+    CHECK(grounded.velocity.y >= -0.01f);
+}
+
+void testInstallScanner()
+{
+    std::filesystem::path root = std::filesystem::temp_directory_path() / "open-yeager-fixture";
+    std::filesystem::remove_all(root);
+    std::filesystem::create_directories(root / "nested");
+    yeager::LibFile file;
+    file.name = "NOTE.TXT";
+    file.bytes = {'h', 'i'};
+    yeager::Result<std::vector<std::uint8_t>> image = yeager::writeLib({file});
+    CHECK(image.ok());
+    {
+        std::ofstream out(root / "nested" / "1a.lib", std::ios::binary);
+        out.write(reinterpret_cast<const char*>(image.value.data()), static_cast<std::streamsize>(image.value.size()));
+    }
+    {
+        std::ofstream exe(root / "nested" / "yeager.exe", std::ios::binary);
+        std::string body = "not the original executable";
+        exe.write(body.data(), static_cast<std::streamsize>(body.size()));
+    }
+
+    yeager::InstallReport report = yeager::scanInstall(root);
+    CHECK(report.exePresent);
+    CHECK(!report.exeHashMatches);
+    CHECK(report.parsedArchives == 1);
+    CHECK(report.totalEntries == 1);
+    CHECK(!report.archives.empty());
+    if (!report.archives.empty())
+    {
+        CHECK(report.archives[0].entryNames.size() == 1);
+        CHECK(report.archives[0].entryNames[0] == "NOTE.TXT");
+    }
+    CHECK(report.missing.size() == 5);
+    std::filesystem::remove_all(root);
+}
+
+int litPixels(const std::string& text)
+{
+    std::vector<yeager::GlyphQuad> quads;
+    yeager::layoutGlyphQuads(text, 2.f, 2.f, 3.f, quads);
+    const int width = 220;
+    const int height = 40;
+    std::vector<std::uint8_t> pixels(static_cast<std::size_t>(width * height), 0);
+    auto fill = [&pixels, width, height](float ax, float ay, float bx, float by, float cx, float cy)
+    {
+        int minX = static_cast<int>(std::floor(std::min(ax, std::min(bx, cx))));
+        int maxX = static_cast<int>(std::ceil(std::max(ax, std::max(bx, cx))));
+        int minY = static_cast<int>(std::floor(std::min(ay, std::min(by, cy))));
+        int maxY = static_cast<int>(std::ceil(std::max(ay, std::max(by, cy))));
+        for (int y = minY; y <= maxY; ++y)
+        {
+            for (int x = minX; x <= maxX; ++x)
+            {
+                if (x < 0 || y < 0 || x >= width || y >= height)
+                {
+                    continue;
+                }
+                float px = static_cast<float>(x) + 0.5f;
+                float py = static_cast<float>(y) + 0.5f;
+                float denom = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+                if (std::fabs(denom) < 1.0e-5f)
+                {
+                    continue;
+                }
+                float wa = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / denom;
+                float wb = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / denom;
+                float wc = 1.f - wa - wb;
+                if (wa >= -0.01f && wb >= -0.01f && wc >= -0.01f)
+                {
+                    pixels[static_cast<std::size_t>(y * width + x)] = 1;
+                }
+            }
+        }
+    };
+    for (const yeager::GlyphQuad& quad : quads)
+    {
+        fill(quad.x0, quad.y0, quad.x1, quad.y1, quad.x2, quad.y2);
+        fill(quad.x0, quad.y0, quad.x2, quad.y2, quad.x3, quad.y3);
+    }
+    int count = 0;
+    for (std::uint8_t pixel : pixels)
+    {
+        count += pixel;
+    }
+    return count;
+}
+
+void testFont()
+{
+    int blank = litPixels("");
+    int letters = litPixels("IAS 250");
+    CHECK(blank == 0);
+    CHECK(letters > 40);
+    CHECK(letters < 800);
+}
+
+} // namespace
+
+int main()
+{
+    testSha256();
+    testMath();
+    testLib();
+    testAircraftAndFlight();
+    testInstallScanner();
+    testFont();
+    if (g_failed != 0)
+    {
+        std::cerr << g_failed << " check(s) failed\n";
+        return 1;
+    }
+    std::cout << "all checks passed\n";
+    return 0;
+}

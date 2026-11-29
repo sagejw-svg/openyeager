@@ -1,0 +1,63 @@
+#pragma once
+
+#include "Aircraft.h"
+
+namespace yeager
+{
+
+// Pilot axes, not geometric ones. +pitch is stick back (nose up), +roll is
+// stick right, +yaw is rudder right. throttleRate is fraction of full throttle
+// per second and may be negative.
+struct PilotInput
+{
+    float pitch;
+    float roll;
+    float yaw;
+    float throttleRate;
+    bool fire;
+
+    PilotInput()
+        : pitch(0.f)
+        , roll(0.f)
+        , yaw(0.f)
+        , throttleRate(0.f)
+        , fire(false)
+    {
+    }
+};
+
+struct FlightState
+{
+    Vec3 position;
+    Vec3 velocity;
+    Quat orientation;
+    Vec3 omega;
+    float throttle;
+    float alphaRad;
+    float betaRad;
+    float gLoad;
+    float indicatedMps;
+    bool stalled;
+    bool onGround;
+
+    FlightState()
+        : throttle(0.f)
+        , alphaRad(0.f)
+        , betaRad(0.f)
+        , gLoad(1.f)
+        , indicatedMps(0.f)
+        , stalled(false)
+        , onGround(false)
+    {
+    }
+};
+
+FlightState makeStartState(const AircraftDef& aircraft);
+
+// Fixed-step rigid-body-ish sandbox model. See docs/FLIGHT_MODEL.md.
+void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInput& input, float dt);
+
+float headingDegrees(const FlightState& state);
+float pitchDegrees(const FlightState& state);
+
+} // namespace yeager

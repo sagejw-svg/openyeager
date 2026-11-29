@@ -1,0 +1,430 @@
+#include "Game.h"
+
+#include "Input.h"
+#include "Install.h"
+#include "Renderer.h"
+
+#include <SDL3/SDL.h>
+
+#include <cmath>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+
+namespace yeager
+{
+namespace
+{
+
+const char* kCameraName[] = {"CHASE", "CLOSE", "NOSE"};
+
+std::string whole(float value)
+{
+    int rounded = static_cast<int>(std::lround(value));
+    return std::to_string(rounded);
+}
+
+std::string signedWhole(float value)
+{
+    int rounded = static_cast<int>(std::lround(value));
+    if (rounded > 0)
+    {
+        return "+" + std::to_string(rounded);
+    }
+    return std::to_string(rounded);
+}
+
+std::string oneDecimal(float value)
+{
+    std::ostringstream out;
+    out.setf(std::ios::fixed);
+    out.precision(1);
+    out << value;
+    return out.str();
+}
+
+std::string threeDigits(int value)
+{
+    if (value < 0)
+    {
+        value = 0;
+    }
+    value %= 360;
+    std::string text = std::to_string(value);
+    while (text.size() < 3)
+    {
+        text.insert(text.begin(), '0');
+    }
+    return text;
+}
+
+void cameraPose(const FlightState& state, int mode, Vec3& eye, Vec3& target, Vec3& up)
+{
+    Vec3 back(1.f, 0.f, 0.f);
+    Vec3 look(1.f, 0.f, 0.f);
+    Vec3 lift(0.f, 1.f, 0.f);
+    if (mode == 1)
+    {
+        back = Vec3(-8.f, 2.2f, 0.f);
+        look = Vec3(10.f, 0.6f, 0.f);
+    }
+    else if (mode == 2)
+    {
+        back = Vec3(1.5f, 0.72f, 0.f);
+        look = Vec3(40.f, 0.4f, 0.f);
+    }
+    else
+    {
+        back = Vec3(-13.f, 4.2f, 6.2f);
+        look = Vec3(7.f, 0.6f, 0.f);
+    }
+    eye = state.position + state.orientation.rotate(back);
+    target = state.position + state.orientation.rotate(look);
+    up = state.orientation.rotate(lift);
+}
+
+std::string dataLine(const InstallReport& report)
+{
+    if (report.parsedArchives <= 0)
+    {
+        return "NO ORIGINAL DATA";
+    }
+    std::string line = "LIBS " + std::to_string(report.parsedArchives) + "  FILES " + std::to_string(report.totalEntries);
+    if (report.exeHashMatches)
+    {
+        line += "  DOS V1.0";
+    }
+    return line;
+}
+
+} // namespace
+
+int runGame(const GameConfig& config)
+{
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
+    {
+        std::cerr << "SDL_Init failed: " << SDL_GetError() << "\n";
+        return 1;
+    }
+
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+
+    SDL_Window* window = SDL_CreateWindow(
+        "Open Yeager",
+        config.width,
+        config.height,
+        SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    if (!window)
+    {
+        std::cerr << "SDL_CreateWindow failed: " << SDL_GetError() << "\n";
+        SDL_Quit();
+        return 1;
+    }
+
+    std::filesystem::path aircraftPath = findAircraftFile(pathFromUtf8(config.exeDirectory), config.aircraftPath);
+    AircraftDef aircraft = builtinArrow();
+    if (!aircraftPath.empty())
+    {
+        Result<AircraftDef> loaded = loadAircraft(aircraftPath);
+        if (!loaded.ok())
+        {
+            std::cerr << loaded.error << "\n";
+            SDL_DestroyWindow(window);
+            SDL_Quit();
+            return 1;
+        }
+        aircraft = loaded.value;
+        std::cout << "Aircraft file: " << pathToUtf8(aircraftPath) << "\n";
+    }
+    else
+    {
+        std::cout << "Aircraft file: built-in Arrow (data/aircraft/arrow.json was not found)\n";
+    }
+
+    std::filesystem::path dataDir;
+    if (!config.dataDir.empty())
+    {
+        dataDir = pathFromUtf8(config.dataDir);
+    }
+    InstallReport report = scanInstall(dataDir);
+    std::string reportText = formatInstallReport(report);
+    std::cout << reportText;
+    std::ofstream log(std::filesystem::current_path() / "open-yeager.log");
+    if (log)
+    {
+        log << "Open Yeager 0.1.0\n" << reportText;
+    }
+
+    FlightState state = makeStartState(aircraft);
+    Mesh scenery = makeScenery();
+    Mesh aircraftMesh = makeArrow();
+    Mesh shadow = makeDisc(20);
+
+    Renderer renderer;
+    std::string error;
+    if (!renderer.init(window, error))
+    {
+        std::cerr << "Renderer init failed: " << error << "\n";
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        return 1;
+    }
+    if (config.vsync && config.screenshotPath.empty())
+    {
+        SDL_GL_SetSwapInterval(1);
+    }
+    else
+    {
+        SDL_GL_SetSwapInterval(0);
+    }
+
+    Input input;
+    input.openAttached();
+    if (!input.padName().empty())
+    {
+        std::cout << "Gamepad: " << input.padName() << "\n";
+    }
+
+    Vec3 eye;
+    Vec3 target;
+    Vec3 up;
+    cameraPose(state, 0, eye, target, up);
+    int cameraMode = 0;
+    bool paused = false;
+    bool help = false;
+    float tracer = 0.f;
+    bool failed = false;
+    int frameIndex = 0;
+    Uint64 last = SDL_GetTicksNS();
+    double accumulator = 0.0;
+
+    while (!input.quit())
+    {
+        SDL_Event event;
+        while (SDL_PollEvent(&event))
+        {
+            input.handle(event);
+        }
+        input.sample();
+        if (input.pauseEdge())
+        {
+            paused = !paused;
+        }
+        if (input.helpEdge())
+        {
+            help = !help;
+        }
+        if (input.cameraEdge())
+        {
+            cameraMode = (cameraMode + 1) % 3;
+        }
+        if (input.resetEdge())
+        {
+            state = makeStartState(aircraft);
+            tracer = 0.f;
+            cameraPose(state, cameraMode, eye, target, up);
+        }
+
+        PilotInput pilot = input.flight();
+        const double step = config.screenshotPath.empty() ? (1.0 / 120.0) : (1.0 / 60.0);
+        if (!config.screenshotPath.empty())
+        {
+            if (!paused)
+            {
+                stepFlight(state, aircraft, pilot, static_cast<float>(step));
+                if (pilot.fire)
+                {
+                    tracer = 0.08f;
+                }
+                else if (tracer > 0.f)
+                {
+                    tracer -= static_cast<float>(step);
+                }
+            }
+        }
+        else
+        {
+            Uint64 now = SDL_GetTicksNS();
+            double frameDt = static_cast<double>(now - last) / 1.0e9;
+            last = now;
+            if (frameDt > 0.25)
+            {
+                frameDt = 0.25;
+            }
+            accumulator += frameDt;
+            int steps = 0;
+            while (accumulator >= step && steps < 8)
+            {
+                if (!paused)
+                {
+                    stepFlight(state, aircraft, pilot, static_cast<float>(step));
+                    if (pilot.fire)
+                    {
+                        tracer = 0.08f;
+                    }
+                    else if (tracer > 0.f)
+                    {
+                        tracer -= static_cast<float>(step);
+                    }
+                }
+                accumulator -= step;
+                ++steps;
+            }
+        }
+
+        Vec3 desiredEye;
+        Vec3 desiredTarget;
+        Vec3 desiredUp;
+        cameraPose(state, cameraMode, desiredEye, desiredTarget, desiredUp);
+        if (frameIndex == 0)
+        {
+            eye = desiredEye;
+            target = desiredTarget;
+            up = desiredUp;
+        }
+        else
+        {
+            float blend = 1.f - std::exp(-8.f * static_cast<float>(step));
+            eye = eye + (desiredEye - eye) * blend;
+            target = target + (desiredTarget - target) * blend;
+            up = normalize(up + (desiredUp - up) * blend);
+        }
+
+        int pixelsW = config.width;
+        int pixelsH = config.height;
+        SDL_GetWindowSizeInPixels(window, &pixelsW, &pixelsH);
+
+        DrawFrame frame;
+        frame.width = pixelsW;
+        frame.height = pixelsH;
+        frame.eye = eye;
+        frame.target = target;
+        frame.up = up;
+        frame.cameraPosition = eye;
+        frame.aircraftModel = Mat4::rigid(state.position, state.orientation);
+        float shadowSpan = 8.f / (1.f + std::max(0.f, state.position.y) / 700.f);
+        frame.shadowModel = Mat4::multiply(
+            Mat4::translation(Vec3(state.position.x, 0.2f, state.position.z)),
+            Mat4::scale(Vec3(shadowSpan, 1.f, shadowSpan * 0.55f)));
+        frame.shadowAlpha = 0.35f;
+        frame.showTracer = pilot.fire || tracer > 0.f;
+        frame.tracerA = state.position + state.orientation.rotate(Vec3(6.2f, 0.f, 0.f));
+        frame.tracerB = frame.tracerA + state.orientation.rotate(Vec3(140.f, 0.f, 0.f));
+        frame.stalled = state.stalled;
+        frame.scenery = &scenery;
+        frame.aircraft = &aircraftMesh;
+        frame.shadow = &shadow;
+
+        const float scale = 2.4f;
+        float y = 22.f;
+        auto line = [&frame, &y](const std::string& text, float r, float g, float b)
+        {
+            HudLine hud;
+            hud.x = 24.f;
+            hud.y = y;
+            hud.text = text;
+            hud.r = r;
+            hud.g = g;
+            hud.b = b;
+            frame.hud.push_back(hud);
+            y += 20.f;
+        };
+        auto labeled = [](const char* name, const std::string& value)
+        {
+            std::string label = name;
+            while (label.size() < 3)
+            {
+                label.push_back(' ');
+            }
+            return label + "  " + value;
+        };
+
+        line(aircraft.name + "  " + std::string(kCameraName[cameraMode]), 0.93f, 0.94f, 0.90f);
+        line(labeled("IAS", whole(state.indicatedMps * 1.943844f) + " KT"), 0.86f, 0.95f, 0.78f);
+        line(labeled("ALT", whole(state.position.y * 3.28084f) + " FT"), 0.86f, 0.95f, 0.78f);
+        line(labeled("HDG", threeDigits(static_cast<int>(std::lround(headingDegrees(state))))), 0.86f, 0.95f, 0.78f);
+        line(labeled("V/S", signedWhole(state.velocity.y * 196.8504f) + " FPM"), 0.86f, 0.95f, 0.78f);
+        float aoaDeg = state.alphaRad * 180.f / kPi;
+        line(labeled("AOA", oneDecimal(aoaDeg) + " DEG"), state.stalled ? 0.95f : 0.86f, state.stalled ? 0.35f : 0.95f, state.stalled ? 0.25f : 0.78f);
+        line(labeled("G", oneDecimal(state.gLoad)), 0.86f, 0.95f, 0.78f);
+        line(labeled("THR", whole(state.throttle * 100.f) + " %"), 0.86f, 0.95f, 0.78f);
+        if (state.stalled)
+        {
+            line("STALL", 0.95f, 0.30f, 0.20f);
+        }
+        if (state.onGround)
+        {
+            line("ON GROUND", 0.95f, 0.86f, 0.45f);
+        }
+        if (paused)
+        {
+            line("PAUSED", 0.95f, 0.86f, 0.45f);
+        }
+        line(pilot.fire ? "GUNS  VISUAL ONLY" : "GUNS  VISUAL ONLY", 0.70f, 0.72f, 0.68f);
+
+        std::string status = dataLine(report);
+        HudLine right;
+        right.text = status;
+        right.x = static_cast<float>(pixelsW) - measureText(status, scale) - 24.f;
+        right.y = 22.f;
+        right.r = 0.78f;
+        right.g = 0.82f;
+        right.b = 0.75f;
+        frame.hud.push_back(right);
+
+        std::string hint = "H HELP    C CAMERA    P PAUSE    R RESET    ESC QUIT";
+        if (help)
+        {
+            hint = "STICK BACK S/DOWN  FWD W/UP  ROLL A/D  RUDDER Q/E  THROTTLE Z/X  FIRE SPACE";
+        }
+        HudLine bottom;
+        bottom.text = hint;
+        bottom.x = 24.f;
+        bottom.y = static_cast<float>(pixelsH) - 36.f;
+        bottom.r = 0.82f;
+        bottom.g = 0.84f;
+        bottom.b = 0.78f;
+        frame.hud.push_back(bottom);
+        if (!input.padName().empty())
+        {
+            HudLine pad;
+            pad.text = "PAD " + input.padName();
+            pad.x = 24.f;
+            pad.y = static_cast<float>(pixelsH) - 58.f;
+            pad.r = 0.62f;
+            pad.g = 0.70f;
+            pad.b = 0.62f;
+            frame.hud.push_back(pad);
+        }
+
+        renderer.draw(frame);
+        ++frameIndex;
+        if (!config.screenshotPath.empty() && frameIndex >= config.screenshotFrame)
+        {
+            std::vector<std::uint8_t> rgb;
+            int shotW = 0;
+            int shotH = 0;
+            if (!renderer.readPixels(rgb, shotW, shotH, error) || !writePpm(config.screenshotPath, rgb, shotW, shotH, error))
+            {
+                std::cerr << error << "\n";
+                failed = true;
+            }
+            else
+            {
+                std::cout << "Wrote " << config.screenshotPath << " (" << shotW << "x" << shotH << ")\n";
+            }
+            break;
+        }
+    }
+
+    renderer.shutdown();
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    return failed ? 1 : 0;
+}
+
+} // namespace yeager

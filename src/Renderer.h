@@ -1,0 +1,92 @@
+#pragma once
+
+#include "HudFont.h"
+#include "Mesh.h"
+
+#include <SDL3/SDL.h>
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace yeager
+{
+
+struct HudLine
+{
+    float x;
+    float y;
+    std::string text;
+    float r;
+    float g;
+    float b;
+};
+
+struct DrawFrame
+{
+    int width;
+    int height;
+    Vec3 eye;
+    Vec3 target;
+    Vec3 up;
+    Vec3 cameraPosition;
+    Mat4 aircraftModel;
+    Mat4 shadowModel;
+    float shadowAlpha;
+    bool showTracer;
+    Vec3 tracerA;
+    Vec3 tracerB;
+    bool stalled;
+    const Mesh* scenery;
+    const Mesh* aircraft;
+    const Mesh* shadow;
+    std::vector<HudLine> hud;
+};
+
+class Renderer
+{
+public:
+    Renderer();
+    ~Renderer();
+
+    bool init(SDL_Window* window, std::string& error);
+    void shutdown();
+    void draw(const DrawFrame& frame);
+    bool readPixels(std::vector<std::uint8_t>& rgb, int& width, int& height, std::string& error);
+
+private:
+    struct GpuMesh
+    {
+        unsigned vao;
+        unsigned vbo;
+        int count;
+    };
+
+    bool loadFunctions(std::string& error);
+    bool buildProgram(std::string& error);
+    GpuMesh upload(const Mesh& mesh, bool dynamic);
+    void uploadData(GpuMesh& gpu, const Mesh& mesh, bool dynamic);
+    void drawMesh(const GpuMesh& gpu, const Mat4& mvp, const Mat4& model, bool lit);
+    void destroyMesh(GpuMesh& gpu);
+
+    struct Gl;
+    std::unique_ptr<Gl> m_gl;
+    SDL_Window* m_window;
+    SDL_GLContext m_context;
+    unsigned m_program;
+    int m_uMvp;
+    int m_uModel;
+    int m_uLit;
+    int m_uCamera;
+    int m_uFog;
+    GpuMesh m_scenery;
+    GpuMesh m_aircraft;
+    GpuMesh m_shadow;
+    GpuMesh m_dynamic;
+    bool m_ready;
+};
+
+bool writePpm(const std::string& path, const std::vector<std::uint8_t>& rgb, int width, int height, std::string& error);
+
+} // namespace yeager
