@@ -1,7 +1,7 @@
 # Open Yeager
 
 An unofficial, clean-room flight sandbox aimed at Chuck Yeager's Air Combat
-(Electronic Arts, 1991, DOS). Version 0.3.1 flies one historic mission from
+(Electronic Arts, 1991, DOS). Version 0.3.2 flies one historic mission from
 your DOS v1.0 libraries: guns that hit, one bandit, and an aircraft sized
 from that install's flight files. It does not ship any of that install.
 With no libraries, the built-in Arrow still flies, and M starts a range drill.
@@ -93,7 +93,7 @@ is fetched by CMake (zlib license); it is the one third-party dependency.
 ## Install on Windows
 
 The player build is the GitHub Release installer,
-`OpenYeager-Setup-0.3.1.exe`. It does not contain the original game.
+`OpenYeager-Setup-0.3.2.exe`. It does not contain the original game.
 
 1. Run the installer. The first page is the GPL-3.0 license.
 2. Choose an install for all users (the default, `C:\Program Files\OpenYeager`)
@@ -156,24 +156,29 @@ Do not commit what `extract` writes.
 
 ## Controls
 
-| Action | Keyboard | Gamepad |
+| Action | Keyboard | Xbox pad (no setup) |
 | --- | --- | --- |
-| Stick back / forward | S or Down / W or Up | Left stick |
+| Stick back / forward | S or Down / W or Up | Left stick, back is nose up |
 | Roll | A D or Left Right | Left stick |
-| Rudder | Q E | Right stick |
-| Throttle | Z down, X up (also Shift, Ctrl, Page Up/Down, - =) | Triggers or bumpers |
-| Guns | Space | A / south, or stick trigger |
-| Range drill (no install) | M | Stick button 5 by default |
-| Camera | C | Y / north, or stick button 2 |
-| Classic field | L | |
-| Time of day | T | |
-| Clean HUD | K | |
-| Cockpit era | V | |
-| Stick setup | F2 | |
-| Help | H or F1 | X / west |
+| Rudder | Q E | Bumpers, or the right stick |
+| Throttle | Z down, X up (also Shift, Ctrl, Page Up/Down, - =) | Right trigger up, left trigger down |
+| Guns | Space | A |
+| Range drill (no install) | M | |
+| Camera | C | Y |
+| Classic field | L | D-pad down |
+| Time of day | T | D-pad right forward, left back |
+| Clean HUD | K | D-pad up |
+| Cockpit era | V | X |
+| Stick setup | F2 | Flight sticks only |
+| Help | H or F1 | View / Back |
 | Pause | P | Start |
-| Reset | R | B / east |
-| Quit | Esc | Back |
+| Reset | R | B |
+| Quit | Esc | |
+
+An Xbox pad is picked up when it is plugged in, including after the game is
+already running. The HUD shows `Controller connected` for a few seconds. Nothing
+has to be written in `stick.cfg` for that pad. F2 and `stick.cfg` still remap a
+flight stick, and while that stick is connected its axes override the pad.
 
 Stick back raises the nose. That is the flight-sim direction, not the
 "up arrow climbs" direction.
@@ -215,7 +220,7 @@ The first configure downloads the SDL 3.4.20 source tarball. The Windows
 GitHub Actions job uploads `open-yeager.exe`, `open-yeager-unlib.exe`, and
 the `data` folder as the artifact `open-yeager-windows`.
 
-A tag named `v*` (for example `v0.3.1`) builds that same Release and publishes
+A tag named `v*` (for example `v0.3.2`) builds that same Release and publishes
 a GitHub Release. The attached `open-yeager-windows.zip` contains the two
 programs, `data/`, this README, and `LICENSE`. `OpenYeager-Setup-<version>.exe`
 is an Inno Setup installer built from that same folder. The pack step refuses
@@ -253,7 +258,7 @@ builds one in memory instead.
 
 ## What to try with your DOS v1.0 files
 
-1. Install `OpenYeager-Setup-0.3.1.exe`, or build the Release executable as
+1. Install `OpenYeager-Setup-0.3.2.exe`, or build the Release executable as
    above, and point it at the folder that holds the seven files.
 2. The console and `%LOCALAPPDATA%\OpenYeager\open-yeager.log` should name a
    historic mission, the
@@ -287,7 +292,7 @@ SDL, which CMake downloads when you build, is under the zlib license.
 
 ## Status
 
-Version 0.3.1. One historic mission, guns, one bandit, flight numbers from
+Version 0.3.2. One historic mission, guns, one bandit, flight numbers from
 the install when you have one, and the Arrow drill when you do not. The
 default picture is original terrain, sky, gauges, and combat effects, with
 L for the flat classic field. Not a campaign, and not the 1991 bitmap

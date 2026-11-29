@@ -41,6 +41,16 @@ Input::Input()
     , m_prevCamera(false)
     , m_prevHelp(false)
     , m_prevMission(false)
+    , m_eraEdge(false)
+    , m_timeForwardEdge(false)
+    , m_timeBackEdge(false)
+    , m_cleanHudEdge(false)
+    , m_classicEdge(false)
+    , m_prevEra(false)
+    , m_prevTimeForward(false)
+    , m_prevTimeBack(false)
+    , m_prevCleanHud(false)
+    , m_prevClassic(false)
     , m_prevStickSetup(false)
     , m_prevQuitKey(false)
 {
@@ -136,22 +146,40 @@ void Input::considerJoystick(SDL_JoystickID id)
               << SDL_GetNumJoystickAxes(m_stick) << "\n";
 }
 
+void Input::openGamepad(SDL_JoystickID id)
+{
+    if (m_pad)
+    {
+        return;
+    }
+    if (m_stick && id == m_stickId)
+    {
+        return;
+    }
+    m_pad = SDL_OpenGamepad(id);
+    if (!m_pad)
+    {
+        return;
+    }
+    m_padId = id;
+    const char* name = SDL_GetGamepadName(m_pad);
+    m_padName = name ? name : "gamepad";
+    m_controllerNotice = "Controller connected";
+    std::cout << "Controller connected: " << m_padName << "\n";
+}
+
 void Input::openAttached()
 {
     int count = 0;
     SDL_JoystickID* ids = SDL_GetGamepads(&count);
-    if (!ids)
+    if (ids)
     {
-        return;
+        if (count > 0)
+        {
+            openGamepad(ids[0]);
+        }
+        SDL_free(ids);
     }
-    if (count > 0 && !m_pad)
-    {
-        m_pad = SDL_OpenGamepad(ids[0]);
-        m_padId = ids[0];
-        const char* name = m_pad ? SDL_GetGamepadName(m_pad) : nullptr;
-        m_padName = name ? name : "gamepad";
-    }
-    SDL_free(ids);
 
     int sticks = 0;
     SDL_JoystickID* joyIds = SDL_GetJoysticks(&sticks);
@@ -185,17 +213,7 @@ void Input::handle(const SDL_Event& event)
     }
     else if (event.type == SDL_EVENT_GAMEPAD_ADDED)
     {
-        if (m_stick && event.gdevice.which == m_stickId)
-        {
-            return;
-        }
-        if (!m_pad)
-        {
-            m_pad = SDL_OpenGamepad(event.gdevice.which);
-            m_padId = event.gdevice.which;
-            const char* name = m_pad ? SDL_GetGamepadName(m_pad) : nullptr;
-            m_padName = name ? name : "gamepad";
-        }
+        openGamepad(event.gdevice.which);
     }
     else if (event.type == SDL_EVENT_GAMEPAD_REMOVED)
     {
@@ -204,6 +222,7 @@ void Input::handle(const SDL_Event& event)
             SDL_CloseGamepad(m_pad);
             m_pad = nullptr;
             m_padName.clear();
+            std::cout << "Controller removed\n";
         }
     }
 }
@@ -296,47 +315,28 @@ void Input::sample()
         throttle -= 0.45f;
     }
 
-    float padPitch = axis(SDL_GAMEPAD_AXIS_LEFTY);
-    float padRoll = axis(SDL_GAMEPAD_AXIS_LEFTX);
-    float padYaw = axis(SDL_GAMEPAD_AXIS_RIGHTX);
-    if (padPitch != 0.f)
+    GamepadFlightSample padSample;
+    padSample.leftX = axis(SDL_GAMEPAD_AXIS_LEFTX);
+    padSample.leftY = axis(SDL_GAMEPAD_AXIS_LEFTY);
+    padSample.rightX = axis(SDL_GAMEPAD_AXIS_RIGHTX);
+    padSample.rightTrigger = axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
+    padSample.leftTrigger = axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
+    padSample.rightBumper = button(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+    padSample.leftBumper = button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+    const GamepadFlight padFlight = flightFromGamepad(padSample);
+    if (padFlight.pitch != 0.f)
     {
-        pitch = padPitch;
+        pitch = padFlight.pitch;
     }
-    if (padRoll != 0.f)
+    if (padFlight.roll != 0.f)
     {
-        roll = padRoll;
+        roll = padFlight.roll;
     }
-    if (padYaw != 0.f)
+    if (padFlight.yaw != 0.f)
     {
-        yaw = padYaw;
+        yaw = padFlight.yaw;
     }
-    if (button(SDL_GAMEPAD_BUTTON_DPAD_DOWN))
-    {
-        pitch = 1.f;
-    }
-    if (button(SDL_GAMEPAD_BUTTON_DPAD_UP))
-    {
-        pitch = -1.f;
-    }
-    if (button(SDL_GAMEPAD_BUTTON_DPAD_LEFT))
-    {
-        roll = -1.f;
-    }
-    if (button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT))
-    {
-        roll = 1.f;
-    }
-    throttle += axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) * 0.55f;
-    throttle -= axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER) * 0.55f;
-    if (button(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER))
-    {
-        throttle += 0.45f;
-    }
-    if (button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER))
-    {
-        throttle -= 0.45f;
-    }
+    throttle += padFlight.throttleRate;
 
     bool stickFire = false;
     bool stickPause = false;
@@ -409,14 +409,24 @@ void Input::sample()
     bool pause = key(SDL_SCANCODE_P) || button(SDL_GAMEPAD_BUTTON_START) || stickPause;
     bool reset = key(SDL_SCANCODE_R) || button(SDL_GAMEPAD_BUTTON_EAST) || stickReset;
     bool camera = key(SDL_SCANCODE_C) || button(SDL_GAMEPAD_BUTTON_NORTH) || stickCamera;
-    bool help = key(SDL_SCANCODE_H) || key(SDL_SCANCODE_F1) || button(SDL_GAMEPAD_BUTTON_WEST);
+    bool help = key(SDL_SCANCODE_H) || key(SDL_SCANCODE_F1) || button(SDL_GAMEPAD_BUTTON_BACK);
+    bool era = button(SDL_GAMEPAD_BUTTON_WEST);
+    bool timeForward = button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+    bool timeBack = button(SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+    bool cleanHud = button(SDL_GAMEPAD_BUTTON_DPAD_UP);
+    bool classic = button(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
     bool mission = key(SDL_SCANCODE_M) || stickMission;
     bool setup = key(SDL_SCANCODE_F2);
-    bool quitKey = key(SDL_SCANCODE_ESCAPE) || button(SDL_GAMEPAD_BUTTON_BACK);
+    bool quitKey = key(SDL_SCANCODE_ESCAPE);
     m_pauseEdge = pause && !m_prevPause;
     m_resetEdge = reset && !m_prevReset;
     m_cameraEdge = camera && !m_prevCamera;
     m_helpEdge = help && !m_prevHelp;
+    m_eraEdge = era && !m_prevEra;
+    m_timeForwardEdge = timeForward && !m_prevTimeForward;
+    m_timeBackEdge = timeBack && !m_prevTimeBack;
+    m_cleanHudEdge = cleanHud && !m_prevCleanHud;
+    m_classicEdge = classic && !m_prevClassic;
     m_missionEdge = mission && !m_prevMission;
     m_stickSetupEdge = setup && !m_prevStickSetup;
     if (quitKey && !m_prevQuitKey)
@@ -427,6 +437,11 @@ void Input::sample()
     m_prevReset = reset;
     m_prevCamera = camera;
     m_prevHelp = help;
+    m_prevEra = era;
+    m_prevTimeForward = timeForward;
+    m_prevTimeBack = timeBack;
+    m_prevCleanHud = cleanHud;
+    m_prevClassic = classic;
     m_prevMission = mission;
     m_prevStickSetup = setup;
     m_prevQuitKey = quitKey;
@@ -474,6 +489,38 @@ bool Input::helpEdge() const
 bool Input::missionEdge() const
 {
     return m_missionEdge;
+}
+
+bool Input::eraEdge() const
+{
+    return m_eraEdge;
+}
+
+bool Input::timeForwardEdge() const
+{
+    return m_timeForwardEdge;
+}
+
+bool Input::timeBackEdge() const
+{
+    return m_timeBackEdge;
+}
+
+bool Input::cleanHudEdge() const
+{
+    return m_cleanHudEdge;
+}
+
+bool Input::classicEdge() const
+{
+    return m_classicEdge;
+}
+
+std::string Input::takeControllerNotice()
+{
+    std::string notice = m_controllerNotice;
+    m_controllerNotice.clear();
+    return notice;
 }
 
 const std::string& Input::padName() const

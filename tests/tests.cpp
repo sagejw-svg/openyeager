@@ -11,6 +11,7 @@
 #include "Sha256.h"
 #include "Skirmish.h"
 #include "StickConfig.h"
+#include "GamepadMap.h"
 #include "Types.h"
 #include "UserPaths.h"
 #include "World.h"
@@ -491,6 +492,36 @@ void testFormatsAndFight()
     CHECK(!hit.effects.empty());
 }
 
+void testGamepadDefaults()
+{
+    yeager::GamepadFlightSample back;
+    back.leftY = 1.f;
+    yeager::GamepadFlight noseUp = yeager::flightFromGamepad(back);
+    CHECK(noseUp.pitch > 0.f);
+    CHECK(noseUp.roll == 0.f);
+
+    yeager::GamepadFlightSample forward;
+    forward.leftY = -1.f;
+    forward.leftX = 0.4f;
+    yeager::GamepadFlight noseDown = yeager::flightFromGamepad(forward);
+    CHECK(noseDown.pitch < 0.f);
+    CHECK(std::fabs(noseDown.roll - 0.4f) < 0.001f);
+
+    yeager::GamepadFlightSample power;
+    power.rightTrigger = 1.f;
+    power.leftTrigger = 0.25f;
+    power.rightBumper = true;
+    yeager::GamepadFlight throttled = yeager::flightFromGamepad(power);
+    CHECK(std::fabs(throttled.throttleRate - 0.75f) < 0.001f);
+    CHECK(std::fabs(throttled.yaw - 1.f) < 0.001f);
+
+    yeager::GamepadFlightSample leftRudder;
+    leftRudder.leftBumper = true;
+    leftRudder.rightX = -0.2f;
+    yeager::GamepadFlight yawed = yeager::flightFromGamepad(leftRudder);
+    CHECK(std::fabs(yawed.yaw + 1.f) < 0.001f);
+}
+
 void testAppConfig()
 {
     yeager::UserPaths paths = yeager::userPaths();
@@ -542,6 +573,7 @@ int main()
     testInstallScanner();
     testFormatsAndFight();
     testAppConfig();
+    testGamepadDefaults();
     testFont();
     if (g_failed != 0)
     {

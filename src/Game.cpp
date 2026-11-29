@@ -281,6 +281,8 @@ int runGame(const GameConfig& config)
     bool help = false;
     bool classic = config.classic;
     bool cleanHud = false;
+    std::string controllerToast;
+    float controllerToastLeft = 0.f;
     float hour = config.hour;
     float clock = 0.f;
     int era = fight.era;
@@ -315,11 +317,11 @@ int runGame(const GameConfig& config)
                 }
                 return down && !was;
             };
-            if (!stickMenu && tapped(SDL_SCANCODE_L))
+            if (!stickMenu && (tapped(SDL_SCANCODE_L) || input.classicEdge()))
             {
                 classic = !classic;
             }
-            if (!stickMenu && tapped(SDL_SCANCODE_T))
+            if (!stickMenu && (tapped(SDL_SCANCODE_T) || input.timeForwardEdge()))
             {
                 hour += 3.f;
                 if (hour >= 24.f)
@@ -327,14 +329,29 @@ int runGame(const GameConfig& config)
                     hour -= 24.f;
                 }
             }
-            if (!stickMenu && tapped(SDL_SCANCODE_K))
+            if (!stickMenu && input.timeBackEdge())
+            {
+                hour -= 3.f;
+                if (hour < 0.f)
+                {
+                    hour += 24.f;
+                }
+            }
+            if (!stickMenu && (tapped(SDL_SCANCODE_K) || input.cleanHudEdge()))
             {
                 cleanHud = !cleanHud;
             }
-            if (!stickMenu && tapped(SDL_SCANCODE_V))
+            if (!stickMenu && (tapped(SDL_SCANCODE_V) || input.eraEdge()))
             {
                 era = (era + 1) % 3;
             }
+        }
+
+        std::string notice = input.takeControllerNotice();
+        if (!notice.empty())
+        {
+            controllerToast = notice;
+            controllerToastLeft = 3.5f;
         }
         if (input.stickSetupEdge())
         {
@@ -509,6 +526,7 @@ int runGame(const GameConfig& config)
             pilot = PilotInput();
         }
         const double step = config.screenshotPath.empty() ? (1.0 / 120.0) : (1.0 / 60.0);
+        double shownDt = step;
         auto simulate = [&](float dt)
         {
             if (fight.active)
@@ -556,6 +574,7 @@ int runGame(const GameConfig& config)
             {
                 frameDt = 0.25;
             }
+            shownDt = frameDt;
             accumulator += frameDt;
             int steps = 0;
             while (accumulator >= step && steps < 8)
@@ -844,7 +863,7 @@ int runGame(const GameConfig& config)
         hint += fight.fromInstall ? "   C COCKPIT   T TIME   K CLEAN" : "   M DRILL   C COCKPIT   T TIME   K CLEAN";
         if (help)
         {
-            hint = "F2 STICK  L CLASSIC  T TIME  K CLEAN HUD  V ERA  SPACE FIRE";
+            hint = "H HELP  F2 STICK  ESC QUIT";
         }
         HudLine bottom;
         bottom.text = hint;
@@ -865,6 +884,45 @@ int runGame(const GameConfig& config)
             pad.b = 0.62f;
             frame.hud.push_back(pad);
         }
+        }
+
+        if (help)
+        {
+            const char* helpLines[] = {
+                "LEFT STICK PITCH ROLL   STICK BACK NOSE UP",
+                "RT THROTTLE UP   LT THROTTLE DOWN",
+                "LB RB RUDDER   RIGHT STICK ALSO YAWS",
+                "A FIRE   Y CAMERA   X ERA   B RESET",
+                "VIEW HELP   START PAUSE",
+                "DPAD LEFT RIGHT TIME   UP HUD   DOWN CLASSIC",
+                "F2 REMAPS A FLIGHT STICK   STICK.CFG OVERRIDES",
+            };
+            float helpY = static_cast<float>(pixelsH) - 168.f;
+            for (const char* helpLine : helpLines)
+            {
+                HudLine row;
+                row.text = helpLine;
+                row.x = 24.f;
+                row.y = helpY;
+                row.r = 0.93f;
+                row.g = 0.9f;
+                row.b = 0.62f;
+                frame.hud.push_back(row);
+                helpY += 18.f;
+            }
+        }
+
+        if (controllerToastLeft > 0.f)
+        {
+            controllerToastLeft -= static_cast<float>(shownDt);
+            HudLine toast;
+            toast.text = controllerToast;
+            toast.x = (static_cast<float>(pixelsW) - measureText(controllerToast, scale)) * 0.5f;
+            toast.y = 8.f;
+            toast.r = 0.95f;
+            toast.g = 0.92f;
+            toast.b = 0.55f;
+            frame.hud.push_back(toast);
         }
 
         renderer.draw(frame);

@@ -52,8 +52,11 @@ void printHelp()
         << "Keyboard: S/Down stick back, W/Up stick forward, A/D roll, Q/E rudder,\n"
         << "Z/X throttle, Space guns, C camera, L classic look, T time of day,\n"
         << "K clean HUD, V cockpit era, P pause, R reset, M drill, F2 stick, H help.\n"
-        << "Gamepad: left stick pitch/roll, right stick rudder, triggers throttle,\n"
-        << "A fire, Y camera, X help, B reset, Start pause, Back quit.\n";
+        << "Xbox pad, no setup: left stick pitch/roll with stick back = nose up,\n"
+        << "right trigger throttle up, left trigger throttle down, bumpers rudder,\n"
+        << "A fire, Y camera, X cockpit era, View/Back help, Start pause, B reset.\n"
+        << "D-pad left/right changes the time, up toggles the HUD, down the classic field.\n"
+        << "A flight stick and F2 / stick.cfg override the pad while that stick is in.\n";
 }
 
 bool takeValue(int argc, char** argv, int& index, const char* name, std::string& out)

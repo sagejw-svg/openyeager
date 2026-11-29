@@ -2,6 +2,7 @@
 #pragma once
 
 #include "FlightModel.h"
+#include "GamepadMap.h"
 #include "StickConfig.h"
 
 #include <SDL3/SDL.h>
@@ -31,6 +32,13 @@ public:
     bool helpEdge() const;
     bool missionEdge() const;
     bool stickSetupEdge() const;
+    bool eraEdge() const;
+    bool timeForwardEdge() const;
+    bool timeBackEdge() const;
+    bool cleanHudEdge() const;
+    bool classicEdge() const;
+    // One-shot text for a controller that just appeared. Empty if nothing new.
+    std::string takeControllerNotice();
     const std::string& padName() const;
     bool stickConnected() const;
     const std::string& stickName() const;
@@ -74,8 +82,21 @@ private:
     bool m_prevCamera;
     bool m_prevHelp;
     bool m_prevMission;
+    bool m_eraEdge;
+    bool m_timeForwardEdge;
+    bool m_timeBackEdge;
+    bool m_cleanHudEdge;
+    bool m_classicEdge;
+    bool m_prevEra;
+    bool m_prevTimeForward;
+    bool m_prevTimeBack;
+    bool m_prevCleanHud;
+    bool m_prevClassic;
     bool m_prevStickSetup;
     bool m_prevQuitKey;
+    std::string m_controllerNotice;
+
+    void openGamepad(SDL_JoystickID id);
 };
 
 } // namespace yeager

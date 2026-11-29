@@ -1,10 +1,10 @@
 ; Inno Setup script for Open Yeager.
-; The compiler is given /DMyAppVersion=0.3.1 from the release workflow.
+; The compiler is given /DMyAppVersion=0.3.2 from the release workflow.
 ; This script copies only the staged build. It never reads the DOS data folder
 ; the player selects; that path is written into their open-yeager.cfg.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.3.1"
+  #define MyAppVersion "0.3.2"
 #endif
 
 #define MyAppName "Open Yeager"
@@ -106,20 +106,18 @@ end;
 
 procedure WriteDataConfig(const DataPath: String);
 var
-  Lines: TStringList;
-  ConfigDir: String;
+  Lines: TArrayOfString;
+  ConfigDir, ConfigPath: String;
 begin
   ConfigDir := ExpandConstant('{localappdata}\OpenYeager');
   if not ForceDirectories(ConfigDir) then
     RaiseException('Could not create ' + ConfigDir);
-  Lines := TStringList.Create;
-  try
-    Lines.Add('# Open Yeager data folder. Leave data empty to fly the built-in Arrow.');
-    Lines.Add('data=' + DataPath);
-    Lines.SaveToFile(ConfigDir + '\open-yeager.cfg', TEncoding.UTF8);
-  finally
-    Lines.Free;
-  end;
+  ConfigPath := ConfigDir + '\open-yeager.cfg';
+  SetArrayLength(Lines, 2);
+  Lines[0] := '# Open Yeager data folder. Leave data empty to fly the built-in Arrow.';
+  Lines[1] := 'data=' + DataPath;
+  if not SaveStringsToUTF8FileWithoutBOM(ConfigPath, Lines, False) then
+    RaiseException('Could not write ' + ConfigPath);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
