@@ -24,8 +24,11 @@ accepted; anything else is an error.
 | `0x2D` | 14 | `.S` filename |
 | `0x3B` | 105 | Description |
 
-This build picks the earliest rating-1 record that has an opponent and a
-flyable player whose `.FMD` decoded. That is the one historic mission.
+The game lists every record: era, flyable airplane, and title. Enter launches
+one whose opponent class is non-zero and whose player slot is 0–5. F3 returns
+to the list. A record with no opponent stays on the list and is marked
+`NO FIGHT`. `loadHistoricSkirmish` still selects the earliest rating-1 fight
+for callers that do not pass an index.
 
 The opponent class id is an index into a table stored in `YEAGER.EXE`, which
 this program does not execute and does not parse. The bandit therefore flies

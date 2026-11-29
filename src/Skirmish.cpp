@@ -161,7 +161,22 @@ Skirmish makeRangeDrill(const AircraftDef& player)
     return skirmish;
 }
 
+Result<std::vector<ScenarioRecord>> loadScenarioRecords(const std::vector<LibArchive>& libraries)
+{
+    Result<std::vector<std::uint8_t>> catalogBytes = findDecoded(libraries, "scenario.bin");
+    if (!catalogBytes.ok())
+    {
+        return Result<std::vector<ScenarioRecord>>::failure(catalogBytes.error);
+    }
+    return readScenarioCatalog(catalogBytes.value);
+}
+
 Result<Skirmish> loadHistoricSkirmish(const std::vector<LibArchive>& libraries)
+{
+    return loadHistoricMission(libraries, -1);
+}
+
+Result<Skirmish> loadHistoricMission(const std::vector<LibArchive>& libraries, int catalogIndex)
 {
     std::vector<FlightCard> cards(6);
     std::vector<bool> have(6, false);
@@ -198,26 +213,38 @@ Result<Skirmish> loadHistoricSkirmish(const std::vector<LibArchive>& libraries)
         return Result<Skirmish>::failure(catalog.error);
     }
 
-    int picked = -1;
-    for (int i = 0; i < static_cast<int>(catalog.value.size()); ++i)
+    int picked = catalogIndex;
+    if (catalogIndex < 0)
     {
-        const ScenarioRecord& record = catalog.value[static_cast<std::size_t>(i)];
-        if (record.opponentClass == 0 || record.aircraft < 0 || record.aircraft > 5)
+        picked = -1;
+        for (int i = 0; i < static_cast<int>(catalog.value.size()); ++i)
         {
-            continue;
-        }
-        if (!have[static_cast<std::size_t>(record.aircraft)])
-        {
-            continue;
-        }
-        if (picked < 0 || (record.difficulty == 1 && catalog.value[static_cast<std::size_t>(picked)].difficulty != 1))
-        {
-            picked = i;
+            const ScenarioRecord& record = catalog.value[static_cast<std::size_t>(i)];
+            if (record.opponentClass == 0 || record.aircraft < 0 || record.aircraft > 5)
+            {
+                continue;
+            }
+            if (!have[static_cast<std::size_t>(record.aircraft)])
+            {
+                continue;
+            }
+            if (picked < 0 || (record.difficulty == 1 && catalog.value[static_cast<std::size_t>(picked)].difficulty != 1))
+            {
+                picked = i;
+            }
         }
     }
-    if (picked < 0)
+    if (picked < 0 || picked >= static_cast<int>(catalog.value.size()))
     {
         return Result<Skirmish>::failure("scenario.bin has no fight this build can start\n" + errors);
+    }
+    {
+        const ScenarioRecord& chosen = catalog.value[static_cast<std::size_t>(picked)];
+        if (chosen.opponentClass == 0 || chosen.aircraft < 0 || chosen.aircraft > 5 ||
+            !have[static_cast<std::size_t>(chosen.aircraft)])
+        {
+            return Result<Skirmish>::failure("That mission has no flyable airplane or no opponent in scenario.bin");
+        }
     }
 
     const ScenarioRecord& mission = catalog.value[static_cast<std::size_t>(picked)];

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Scenario.h"
 
+#include "FlightFiles.h"
+
 namespace yeager
 {
 namespace
@@ -70,6 +72,28 @@ Result<std::vector<ScenarioRecord>> readScenarioCatalog(const std::vector<std::u
         records.push_back(record);
     }
     return Result<std::vector<ScenarioRecord>>::success(std::move(records));
+}
+
+std::vector<MissionListing> listMissionChoices(const std::vector<ScenarioRecord>& records)
+{
+    std::vector<MissionListing> rows;
+    rows.reserve(records.size());
+    for (int i = 0; i < static_cast<int>(records.size()); ++i)
+    {
+        const ScenarioRecord& record = records[static_cast<std::size_t>(i)];
+        MissionListing row;
+        row.catalogIndex = i;
+        row.era = record.era;
+        row.aircraft = record.aircraft;
+        row.difficulty = record.difficulty;
+        row.opponentClass = record.opponentClass;
+        row.title = record.title.empty() ? record.moduleName : record.title;
+        row.plane = (record.aircraft >= 0 && record.aircraft <= 5) ? flyableDisplayName(record.aircraft) : "Unknown";
+        row.eraLabel = eraName(record.era);
+        row.playable = record.opponentClass != 0 && record.aircraft >= 0 && record.aircraft <= 5;
+        rows.push_back(row);
+    }
+    return rows;
 }
 
 } // namespace yeager

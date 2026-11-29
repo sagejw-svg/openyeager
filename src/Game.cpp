@@ -11,6 +11,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <iostream>
@@ -210,6 +211,9 @@ int runGame(const GameConfig& config)
     }
 
     std::vector<LibArchive> libraries = openLibraries(report);
+    std::vector<MissionListing> missionList;
+    bool missionMenu = false;
+    int missionRow = 0;
     Skirmish fight;
     if (config.drill)
     {
@@ -218,23 +222,34 @@ int runGame(const GameConfig& config)
     }
     else if (!libraries.empty())
     {
-        Result<Skirmish> historic = loadHistoricSkirmish(libraries);
-        if (historic.ok())
+        Result<std::vector<ScenarioRecord>> catalog = loadScenarioRecords(libraries);
+        if (catalog.ok())
         {
-            fight = std::move(historic.value);
-            std::cout << "Historic mission: " << fight.title << "\n" << fight.note << "\n";
-            if (log)
-            {
-                log << "Historic mission: " << fight.title << "\n" << fight.date << "\n" << fight.blurb << "\n"
-                    << fight.note << "\n";
-            }
+            missionList = listMissionChoices(catalog.value);
         }
         else
         {
-            std::cout << "No historic mission loaded:\n" << historic.error << "\n";
+            std::cout << "No mission list:\n" << catalog.error << "\n";
             if (log)
             {
-                log << "No historic mission loaded:\n" << historic.error << "\n";
+                log << "No mission list:\n" << catalog.error << "\n";
+            }
+        }
+        if (!missionList.empty())
+        {
+            missionMenu = true;
+            for (int i = 0; i < static_cast<int>(missionList.size()); ++i)
+            {
+                if (missionList[static_cast<std::size_t>(i)].playable)
+                {
+                    missionRow = i;
+                    break;
+                }
+            }
+            std::cout << "Mission list: " << missionList.size() << " records. Enter flies the highlighted one.\n";
+            if (log)
+            {
+                log << "Mission list: " << missionList.size() << " records\n";
             }
         }
     }
@@ -325,11 +340,11 @@ int runGame(const GameConfig& config)
                 }
                 return down && !was;
             };
-            if (!stickMenu && (tapped(SDL_SCANCODE_L) || input.classicEdge()))
+            if (!stickMenu && !missionMenu && (tapped(SDL_SCANCODE_L) || input.classicEdge()))
             {
                 classic = !classic;
             }
-            if (!stickMenu && (tapped(SDL_SCANCODE_T) || input.timeForwardEdge()))
+            if (!stickMenu && !missionMenu && (tapped(SDL_SCANCODE_T) || input.timeForwardEdge()))
             {
                 hour += 3.f;
                 if (hour >= 24.f)
@@ -337,7 +352,7 @@ int runGame(const GameConfig& config)
                     hour -= 24.f;
                 }
             }
-            if (!stickMenu && input.timeBackEdge())
+            if (!stickMenu && !missionMenu && input.timeBackEdge())
             {
                 hour -= 3.f;
                 if (hour < 0.f)
@@ -345,13 +360,63 @@ int runGame(const GameConfig& config)
                     hour += 24.f;
                 }
             }
-            if (!stickMenu && (tapped(SDL_SCANCODE_K) || input.cleanHudEdge()))
+            if (!stickMenu && !missionMenu && (tapped(SDL_SCANCODE_K) || input.cleanHudEdge()))
             {
                 cleanHud = !cleanHud;
             }
-            if (!stickMenu && (tapped(SDL_SCANCODE_V) || input.eraEdge()))
+            if (!stickMenu && !missionMenu && (tapped(SDL_SCANCODE_V) || input.eraEdge()))
             {
                 era = (era + 1) % 3;
+            }
+            if (missionMenu && !missionList.empty())
+            {
+                const int count = static_cast<int>(missionList.size());
+                if (tapped(SDL_SCANCODE_UP))
+                {
+                    missionRow = (missionRow + count - 1) % count;
+                }
+                if (tapped(SDL_SCANCODE_DOWN))
+                {
+                    missionRow = (missionRow + 1) % count;
+                }
+                if (tapped(SDL_SCANCODE_RETURN) || tapped(SDL_SCANCODE_KP_ENTER))
+                {
+                    const MissionListing& chosen = missionList[static_cast<std::size_t>(missionRow)];
+                    if (chosen.playable)
+                    {
+                        Result<Skirmish> historic = loadHistoricMission(libraries, chosen.catalogIndex);
+                        if (historic.ok())
+                        {
+                            fight = std::move(historic.value);
+                            aircraft = fight.playerCraft;
+                            state = fight.player;
+                            era = fight.era;
+                            missionMenu = false;
+                            std::cout << "Historic mission: " << fight.title << "\n" << fight.note << "\n";
+                            if (log)
+                            {
+                                log << "Historic mission: " << fight.title << "\n" << fight.date << "\n" << fight.blurb
+                                    << "\n" << fight.note << "\n";
+                            }
+                        }
+                        else
+                        {
+                            std::cout << historic.error << "\n";
+                        }
+                    }
+                }
+                if (tapped(SDL_SCANCODE_M))
+                {
+                    fight = makeRangeDrill(freeCraft);
+                    aircraft = freeCraft;
+                    state = fight.player;
+                    missionMenu = false;
+                }
+            }
+            else if (!missionList.empty() && !stickMenu && tapped(SDL_SCANCODE_F3))
+            {
+                missionMenu = true;
+                paused = true;
             }
         }
 
@@ -533,6 +598,7 @@ int runGame(const GameConfig& config)
         {
             pilot = PilotInput();
         }
+        const bool simulateFlight = !missionMenu;
         const double step = config.screenshotPath.empty() ? (1.0 / 120.0) : (1.0 / 60.0);
         double shownDt = step;
         auto simulate = [&](float dt)
@@ -566,7 +632,10 @@ int runGame(const GameConfig& config)
                 clock += dt;
             }
         };
-        if (!config.screenshotPath.empty())
+        if (!simulateFlight)
+        {
+        }
+        else if (!config.screenshotPath.empty())
         {
             if (!paused)
             {
@@ -853,7 +922,35 @@ int runGame(const GameConfig& config)
             }
         }
 
-        if (!cleanHud)
+        if (missionMenu)
+        {
+            line("MISSIONS", 0.95f, 0.92f, 0.62f);
+            line("UP DOWN  ENTER FLIES  M DRILL  F3 RETURNS", 0.82f, 0.84f, 0.78f);
+            const int count = static_cast<int>(missionList.size());
+            int start = missionRow - 5;
+            if (start < 0)
+            {
+                start = 0;
+            }
+            const int end = std::min(count, start + 12);
+            for (int i = start; i < end; ++i)
+            {
+                const MissionListing& row = missionList[static_cast<std::size_t>(i)];
+                std::string text = (i == missionRow) ? "> " : "  ";
+                text += row.eraLabel;
+                text += "  ";
+                text += row.plane;
+                text += "  ";
+                text += row.title;
+                if (!row.playable)
+                {
+                    text += "  NO FIGHT";
+                }
+                float bright = (i == missionRow) ? 0.96f : 0.72f;
+                line(text, bright, bright, row.playable ? bright * 0.9f : 0.45f);
+            }
+        }
+        else if (!cleanHud)
         {
         std::string status = dataLine(report);
         HudLine right;

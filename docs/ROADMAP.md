@@ -43,7 +43,11 @@ their own rules, decoded cockpit bitmaps, or sound.
 
 - [x] v0.3.4 Solid shaded player and bandit in chase view. Original geometry,
   not a converted model. `.PNT` wires remain props only.
-- [ ] Mission picker for every `scenario.bin` record.
+- [x] v0.3.5 Mission picker. Every `scenario.bin` record is listed with its
+  era, flyable airplane, and title. Enter launches a playable row. The
+  Start-menu shortcut opens this list when a DOS folder is saved. Opponent
+  class ids are shown in the log; their names are still not read from
+  `YEAGER.EXE`.
 - [ ] Opponent class names from `YEAGER.EXE` read as data, never executed.
   Blocked until that table's layout is checked. The id is shown; the bandit
   still uses the other flyable aircraft of the same era.

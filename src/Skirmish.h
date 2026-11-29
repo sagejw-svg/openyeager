@@ -4,6 +4,7 @@
 #include "FlightModel.h"
 #include "LibArchive.h"
 #include "Mesh.h"
+#include "Scenario.h"
 
 #include <string>
 #include <vector>
@@ -96,6 +97,8 @@ struct Skirmish
 };
 
 Skirmish makeRangeDrill(const AircraftDef& player);
+Result<std::vector<ScenarioRecord>> loadScenarioRecords(const std::vector<LibArchive>& libraries);
+Result<Skirmish> loadHistoricMission(const std::vector<LibArchive>& libraries, int catalogIndex);
 Result<Skirmish> loadHistoricSkirmish(const std::vector<LibArchive>& libraries);
 void resetSkirmish(Skirmish& skirmish);
 using GroundHeight = float (*)(float x, float z);

@@ -553,6 +553,31 @@ void testAppConfig()
     std::filesystem::remove_all(dir);
 }
 
+void testMissionList()
+{
+    yeager::ScenarioRecord storm;
+    storm.era = 0;
+    storm.aircraft = 0;
+    storm.opponentClass = 4;
+    storm.difficulty = 1;
+    storm.title = "STORM BIRDS";
+    yeager::ScenarioRecord empty;
+    empty.era = 2;
+    empty.aircraft = 9;
+    empty.opponentClass = 0;
+    empty.title = "EMPTY";
+    std::vector<yeager::ScenarioRecord> records;
+    records.push_back(storm);
+    records.push_back(empty);
+    std::vector<yeager::MissionListing> rows = yeager::listMissionChoices(records);
+    CHECK(rows.size() == 2);
+    CHECK(rows[0].playable);
+    CHECK(rows[0].catalogIndex == 0);
+    CHECK(rows[0].plane == std::string("P-51D Mustang"));
+    CHECK(rows[0].title == std::string("STORM BIRDS"));
+    CHECK(!rows[1].playable);
+}
+
 void testSolidAircraft()
 {
     yeager::Mesh body = yeager::makeArrow();
@@ -590,6 +615,7 @@ int main()
     testFormatsAndFight();
     testAppConfig();
     testGamepadDefaults();
+    testMissionList();
     testSolidAircraft();
     testFont();
     if (g_failed != 0)
