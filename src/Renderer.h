@@ -46,6 +46,16 @@ struct DrawFrame
     const Mesh* effects;
     const std::vector<Mesh>* props;
     const std::vector<Vec3>* propAt;
+    const Mesh* sky;
+    const Mesh* clouds;
+    const Mesh* cockpit;
+    const Mesh* needles;
+    const Mesh* gauges;
+    bool classicLook;
+    Vec3 fogColor;
+    float fogStart;
+    float fogEnd;
+    Vec3 sunDir;
     std::vector<HudLine> hud;
 };
 
@@ -85,6 +95,9 @@ private:
     int m_uLit;
     int m_uCamera;
     int m_uFog;
+    int m_uSun;
+    int m_uFogStart;
+    int m_uFogEnd;
     GpuMesh m_scenery;
     GpuMesh m_aircraft;
     GpuMesh m_shadow;
@@ -92,6 +105,7 @@ private:
     GpuMesh m_bandit;
     const Mesh* m_banditStamp;
     const Mesh* m_aircraftStamp;
+    const Mesh* m_sceneryStamp;
     bool m_ready;
 };
 

@@ -37,7 +37,25 @@ guessed:
 
 Not done, and not claimed: the 1991 flight integrator, the class table inside
 `YEAGER.EXE`, the mission win bytecode, missiles, the other 49 missions as
-their own rules, cockpits, or sound.
+their own rules, decoded cockpit bitmaps, or sound.
+
+## Original-art view, beside the milestones
+
+This is not a substitute for decoding the 1991 pictures. It is original
+drawing, on by default, with L (or `--classic`) for the flat field:
+
+- A heightmapped field, blended ground color, a runway, hangars, a tower,
+  and trees. The heights are procedural. They are not a map from the libraries.
+- A sky dome with a sun, clouds, and altitude haze. T steps the clock.
+- A nose-camera gauge panel for World War II, Korea, and Vietnam (V cycles).
+  Airspeed, altitude, heading, attitude, G, throttle, and rounds remaining.
+  K hides the text HUD. These are not the original cockpit bitmaps.
+- Hit sparks, smoke, fire trails, debris, an explosion, a damage mark, and a
+  floating damage number.
+
+Screenshots: [terrain-day.png](terrain-day.png), [terrain-dusk.png](terrain-dusk.png),
+[terrain-night.png](terrain-night.png), [cockpit.png](cockpit.png),
+[combat.png](combat.png), [classic.png](classic.png).
 
 ## Milestone 3 — pictures
 
@@ -98,7 +116,9 @@ These are welcome only when they do not block the milestones above, and only
 as options:
 
 - Higher-detail terrain in place of the flat checker, with the flat field
-  kept as the authentic look.
+  kept as the authentic look. The first of this is in: procedural hills,
+  original gauges, and combat effects, with L for the checker. Decoded
+  bitmaps are still the milestone, not this track.
 - AI-upscaled menu and cockpit art, off unless asked, with the decoded pixels
   still on disk in the runtime cache (and that cache gitignored).
 - A second graphics backend behind the current OpenGL 3.3 path if a machine

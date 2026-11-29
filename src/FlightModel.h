@@ -59,7 +59,7 @@ struct FlightState
 FlightState makeStartState(const AircraftDef& aircraft);
 
 // Fixed-step rigid-body-ish sandbox model. See docs/FLIGHT_MODEL.md.
-void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInput& input, float dt);
+void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInput& input, float dt, float groundY = 0.f);
 
 float headingDegrees(const FlightState& state);
 float pitchDegrees(const FlightState& state);

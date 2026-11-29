@@ -29,17 +29,21 @@ std::string exeDirectoryOf(const char* argv0)
 void printHelp()
 {
     std::cout
-        << "Open Yeager 0.2.0\n"
+        << "Open Yeager 0.3.0\n"
         << "Unofficial clean-room sandbox inspired by Chuck Yeager's Air Combat.\n\n"
         << "  open-yeager [--data DIR] [--aircraft FILE] [--drill]\n"
+        << "               [--classic] [--hour H] [--camera 0|1|2] [--fire]\n"
         << "               [--width N] [--height N]\n"
         << "               [--screenshot FILE] [--frames N]\n"
         << "               [--headless --seconds N]\n\n"
         << "With no --data folder the built-in Arrow still flies. --drill or M\n"
         << "starts a one-bandit fight. With a DOS v1.0 folder, the first easy\n"
-        << "historic mission that names an opponent is loaded from the libraries.\n\n"
+        << "historic mission that names an opponent is loaded from the libraries.\n"
+        << "--classic starts on the flat field. --hour is 0..24. --camera 2 is the nose.\n"
+        << "--fire holds the trigger for a screenshot.\n\n"
         << "Keyboard: S/Down stick back, W/Up stick forward, A/D roll, Q/E rudder,\n"
-        << "Z/X throttle, Space guns, C camera, P pause, R reset, M drill, F2 stick, H help.\n"
+        << "Z/X throttle, Space guns, C camera, L classic look, T time of day,\n"
+        << "K clean HUD, V cockpit era, P pause, R reset, M drill, F2 stick, H help.\n"
         << "Gamepad: left stick pitch/roll, right stick rudder, triggers throttle,\n"
         << "A fire, Y camera, X help, B reset, Start pause, Back quit.\n";
 }
@@ -115,6 +119,32 @@ int main(int argc, char** argv)
         else if (arg == "--drill")
         {
             config.drill = true;
+        }
+        else if (arg == "--classic")
+        {
+            config.classic = true;
+        }
+        else if (arg == "--fire")
+        {
+            config.holdFire = true;
+        }
+        else if (arg == "--hour")
+        {
+            std::string value;
+            if (!takeValue(argc, argv, i, "--hour", value))
+            {
+                return 1;
+            }
+            config.hour = std::stof(value);
+        }
+        else if (arg == "--camera")
+        {
+            std::string value;
+            if (!takeValue(argc, argv, i, "--camera", value))
+            {
+                return 1;
+            }
+            config.camera = std::stoi(value);
         }
         else if (arg == "--data")
         {

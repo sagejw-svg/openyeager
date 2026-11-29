@@ -15,6 +15,10 @@ struct GameConfig
     int screenshotFrame;
     bool vsync;
     bool drill;
+    bool classic;
+    bool holdFire;
+    int camera;
+    float hour;
     std::string exeDirectory;
 
     GameConfig()
@@ -23,6 +27,10 @@ struct GameConfig
         , screenshotFrame(120)
         , vsync(true)
         , drill(false)
+        , classic(false)
+        , holdFire(false)
+        , camera(0)
+        , hour(11.f)
     {
     }
 };

@@ -38,7 +38,7 @@ FlightState makeStartState(const AircraftDef& aircraft)
     return state;
 }
 
-void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInput& input, float dt)
+void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInput& input, float dt, float groundY)
 {
     if (!(dt > 0.f) || !std::isfinite(dt))
     {
@@ -146,9 +146,10 @@ void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInpu
     state.orientation = (state.orientation + delta).normalized();
 
     state.onGround = false;
-    if (state.position.y < aircraft.gearHeightM)
+    float floorY = groundY + aircraft.gearHeightM;
+    if (state.position.y < floorY)
     {
-        state.position.y = aircraft.gearHeightM;
+        state.position.y = floorY;
         if (state.velocity.y < 0.f)
         {
             state.velocity.y = 0.f;

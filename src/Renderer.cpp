@@ -83,17 +83,22 @@ in vec3 vWorld;
 uniform int uLit;
 uniform vec3 uCamera;
 uniform vec3 uFogColor;
+uniform vec3 uSunDir;
+uniform float uFogStart;
+uniform float uFogEnd;
 out vec4 fragColor;
 void main() {
     vec3 color = vColor.rgb;
     if (uLit != 0) {
         vec3 normal = normalize(vNormalW);
-        vec3 lightDir = normalize(vec3(-0.35, 0.85, 0.25));
+        vec3 lightDir = normalize(uSunDir);
+        float daylight = 0.10 + 0.90 * smoothstep(-0.25, 0.45, uSunDir.y);
         float diffuse = max(dot(normal, lightDir), 0.0);
-        float hemi = 0.28 + 0.18 * normal.y;
-        color *= (hemi + 0.72 * diffuse);
+        float hemi = 0.34 + 0.22 * clamp(normal.y, -1.0, 1.0);
+        color *= daylight * (hemi + diffuse);
         float dist = length(vWorld - uCamera);
-        float fog = clamp((dist - 1600.0) / 6500.0, 0.0, 1.0);
+        float span = max(uFogEnd - uFogStart, 1.0);
+        float fog = clamp((dist - uFogStart) / span, 0.0, 1.0);
         color = mix(color, uFogColor, fog);
     }
     fragColor = vec4(color, vColor.a);
@@ -227,6 +232,7 @@ struct Renderer::Gl
     void (YEAGER_GLAPI* UniformMatrix4fv)(GLint, GLsizei, GLboolean, const GLfloat*);
     void (YEAGER_GLAPI* Uniform1i)(GLint, GLint);
     void (YEAGER_GLAPI* Uniform3f)(GLint, GLfloat, GLfloat, GLfloat);
+    void (YEAGER_GLAPI* Uniform1f)(GLint, GLfloat);
     void (YEAGER_GLAPI* DrawArrays)(GLenum, GLint, GLsizei);
     const unsigned char* (YEAGER_GLAPI* GetString)(GLenum);
     void (YEAGER_GLAPI* ReadPixels)(GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void*);
@@ -244,8 +250,12 @@ Renderer::Renderer()
     , m_uLit(-1)
     , m_uCamera(-1)
     , m_uFog(-1)
+    , m_uSun(-1)
+    , m_uFogStart(-1)
+    , m_uFogEnd(-1)
     , m_banditStamp(nullptr)
     , m_aircraftStamp(nullptr)
+    , m_sceneryStamp(nullptr)
     , m_ready(false)
 {
     m_scenery = {};
@@ -306,6 +316,7 @@ bool Renderer::loadFunctions(std::string& error)
     LOAD(UniformMatrix4fv, "glUniformMatrix4fv");
     LOAD(Uniform1i, "glUniform1i");
     LOAD(Uniform3f, "glUniform3f");
+    LOAD(Uniform1f, "glUniform1f");
     LOAD(DrawArrays, "glDrawArrays");
     LOAD(GetString, "glGetString");
     LOAD(ReadPixels, "glReadPixels");
@@ -366,6 +377,9 @@ bool Renderer::buildProgram(std::string& error)
     m_uLit = m_gl->GetUniformLocation(m_program, "uLit");
     m_uCamera = m_gl->GetUniformLocation(m_program, "uCamera");
     m_uFog = m_gl->GetUniformLocation(m_program, "uFogColor");
+    m_uSun = m_gl->GetUniformLocation(m_program, "uSunDir");
+    m_uFogStart = m_gl->GetUniformLocation(m_program, "uFogStart");
+    m_uFogEnd = m_gl->GetUniformLocation(m_program, "uFogEnd");
     return true;
 }
 
@@ -478,6 +492,7 @@ void Renderer::shutdown()
         destroyMesh(m_bandit);
         m_banditStamp = nullptr;
         m_aircraftStamp = nullptr;
+        m_sceneryStamp = nullptr;
         destroyMesh(m_gl->sky);
         if (m_program)
         {
@@ -513,10 +528,15 @@ void Renderer::draw(const DrawFrame& frame)
     {
         return;
     }
-    if (m_scenery.vao == 0)
+    if (m_shadow.vao == 0)
     {
-        m_scenery = upload(*frame.scenery, false);
         m_shadow = upload(*frame.shadow, false);
+    }
+    if (m_sceneryStamp != frame.scenery)
+    {
+        destroyMesh(m_scenery);
+        m_scenery = upload(*frame.scenery, false);
+        m_sceneryStamp = frame.scenery;
     }
     if (m_aircraftStamp != frame.aircraft)
     {
@@ -526,22 +546,43 @@ void Renderer::draw(const DrawFrame& frame)
     }
 
     m_gl->Viewport(0, 0, frame.width, frame.height);
+    m_gl->ClearColor(frame.fogColor.x, frame.fogColor.y, frame.fogColor.z, 1.f);
     m_gl->Clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     m_gl->UseProgram(m_program);
     m_gl->Uniform3f(m_uCamera, frame.cameraPosition.x, frame.cameraPosition.y, frame.cameraPosition.z);
-    m_gl->Uniform3f(m_uFog, 0.70f, 0.76f, 0.80f);
+    m_gl->Uniform3f(m_uFog, frame.fogColor.x, frame.fogColor.y, frame.fogColor.z);
+    m_gl->Uniform3f(m_uSun, frame.sunDir.x, frame.sunDir.y, frame.sunDir.z);
+    m_gl->Uniform1f(m_uFogStart, frame.fogStart);
+    m_gl->Uniform1f(m_uFogEnd, frame.fogEnd);
 
     Mat4 identity = Mat4::identity();
-    m_gl->Disable(GL_DEPTH_TEST);
-    m_gl->Disable(GL_CULL_FACE);
-    drawMesh(m_gl->sky, identity, identity, false);
-
-    m_gl->Enable(GL_DEPTH_TEST);
-    m_gl->Enable(GL_CULL_FACE);
     float aspect = frame.height > 0 ? static_cast<float>(frame.width) / static_cast<float>(frame.height) : 1.f;
     Mat4 projection = Mat4::perspective(60.f * kPi / 180.f, aspect, 0.2f, 40000.f);
     Mat4 view = Mat4::lookAt(frame.eye, frame.target, frame.up);
     Mat4 viewProjection = Mat4::multiply(projection, view);
+    m_gl->Disable(GL_DEPTH_TEST);
+    m_gl->DepthMask(GL_FALSE);
+    m_gl->Disable(GL_CULL_FACE);
+    if (!frame.classicLook && frame.sky != nullptr && !frame.sky->vertices.empty())
+    {
+        uploadData(m_dynamic, *frame.sky, true);
+        drawMesh(m_dynamic, viewProjection, identity, false);
+        if (frame.clouds != nullptr && !frame.clouds->vertices.empty())
+        {
+            uploadData(m_dynamic, *frame.clouds, true);
+            m_gl->Enable(GL_BLEND);
+            drawMesh(m_dynamic, viewProjection, identity, false);
+            m_gl->Disable(GL_BLEND);
+        }
+    }
+    else
+    {
+        drawMesh(m_gl->sky, identity, identity, false);
+    }
+    m_gl->DepthMask(GL_TRUE);
+
+    m_gl->Enable(GL_DEPTH_TEST);
+    m_gl->Enable(GL_CULL_FACE);
     drawMesh(m_scenery, viewProjection, identity, true);
 
     m_gl->Enable(GL_BLEND);
@@ -600,6 +641,25 @@ void Renderer::draw(const DrawFrame& frame)
         m_gl->Disable(GL_CULL_FACE);
         drawMesh(m_dynamic, viewProjection, identity, false);
         m_gl->Disable(GL_BLEND);
+    }
+    m_gl->Disable(GL_DEPTH_TEST);
+    if (frame.cockpit != nullptr && !frame.cockpit->vertices.empty())
+    {
+        uploadData(m_dynamic, *frame.cockpit, true);
+        m_gl->Disable(GL_CULL_FACE);
+        drawMesh(m_dynamic, viewProjection, frame.aircraftModel, false);
+    }
+    if (frame.needles != nullptr && !frame.needles->vertices.empty())
+    {
+        uploadData(m_dynamic, *frame.needles, true);
+        m_gl->Disable(GL_CULL_FACE);
+        drawMesh(m_dynamic, viewProjection, frame.aircraftModel, false);
+    }
+    if (frame.gauges != nullptr && !frame.gauges->vertices.empty())
+    {
+        uploadData(m_dynamic, *frame.gauges, true);
+        m_gl->Disable(GL_CULL_FACE);
+        drawMesh(m_dynamic, identity, identity, false);
     }
 
     Mesh hud = makeHud(frame);

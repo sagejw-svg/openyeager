@@ -1,6 +1,8 @@
 #include "Skirmish.h"
 
 #include "FlightFiles.h"
+
+#include <algorithm>
 #include "MissionScript.h"
 #include "Points.h"
 #include "Scenario.h"
@@ -153,7 +155,7 @@ Skirmish makeRangeDrill(const AircraftDef& player)
     skirmish.banditCraft.maxThrustN *= 0.82f;
     skirmish.banditCraft.rollAuthority *= 0.85f;
     skirmish.playerStart = airborne(player, Vec3(-200.f, 500.f, 0.f), 0.f, 150.f);
-    skirmish.banditStart = airborne(skirmish.banditCraft, Vec3(550.f, 540.f, 80.f), 180.f, 140.f);
+    skirmish.banditStart = airborne(skirmish.banditCraft, Vec3(40.f, 515.f, 12.f), 180.f, 130.f);
     resetSkirmish(skirmish);
     return skirmish;
 }
@@ -228,6 +230,7 @@ Result<Skirmish> loadHistoricSkirmish(const std::vector<LibArchive>& libraries)
     Skirmish skirmish;
     skirmish.active = true;
     skirmish.fromInstall = true;
+    skirmish.era = mission.era;
     skirmish.title = mission.title.empty() ? mission.moduleName : mission.title;
     skirmish.date = mission.date;
     skirmish.blurb = mission.description;
@@ -328,6 +331,83 @@ Result<Skirmish> loadHistoricSkirmish(const std::vector<LibArchive>& libraries)
     return Result<Skirmish>::success(std::move(skirmish));
 }
 
+void spawnBurst(Skirmish& skirmish, Vec3 at, float damage, int follow)
+{
+    for (int i = 0; i < 8; ++i)
+    {
+        Fx spark;
+        spark.kind = 0;
+        spark.position = at;
+        spark.velocity = Vec3((i - 4) * 4.f, 6.f + i, (i % 3 - 1) * 5.f);
+        spark.color = Vec3(1.f, 0.75f, 0.25f);
+        spark.life = 0.35f;
+        spark.maxLife = 0.35f;
+        spark.size = 1.3f;
+        skirmish.effects.push_back(spark);
+    }
+    Fx smoke;
+    smoke.kind = 1;
+    smoke.position = at;
+    smoke.velocity = Vec3(0.f, 6.f, 0.f);
+    smoke.color = Vec3(0.45f, 0.45f, 0.45f);
+    smoke.life = 2.4f;
+    smoke.maxLife = 2.4f;
+    smoke.size = 3.8f;
+    skirmish.effects.push_back(smoke);
+    Fx mark;
+    mark.kind = 5;
+    mark.follow = follow;
+    mark.velocity = Vec3((follow == 1 ? 0.4f : -0.2f), 0.3f, (damage > 9.f ? 0.4f : -0.3f));
+    mark.position = at;
+    mark.color = Vec3(0.08f, 0.07f, 0.06f);
+    mark.life = 20.f;
+    mark.maxLife = 20.f;
+    mark.size = 0.35f;
+    skirmish.effects.push_back(mark);
+    Fx text;
+    text.kind = 6;
+    text.position = at + Vec3(0.f, 2.f, 0.f);
+    text.velocity = Vec3(0.f, 8.f, 0.f);
+    text.text = "-" + std::to_string(static_cast<int>(damage));
+    text.color = Vec3(1.f, 0.85f, 0.35f);
+    text.life = 1.1f;
+    text.maxLife = 1.1f;
+    skirmish.effects.push_back(text);
+}
+
+void spawnExplosion(Skirmish& skirmish, Vec3 at)
+{
+    Fx blast;
+    blast.kind = 4;
+    blast.position = at;
+    blast.color = Vec3(1.f, 0.45f, 0.12f);
+    blast.life = 1.4f;
+    blast.maxLife = 1.4f;
+    blast.size = 9.f;
+    skirmish.effects.push_back(blast);
+    for (int i = 0; i < 10; ++i)
+    {
+        Fx bit;
+        bit.kind = 3;
+        bit.position = at;
+        bit.velocity = Vec3((i - 5) * 6.f, 10.f + (i % 4) * 3.f, (i % 5 - 2) * 6.f);
+        bit.color = Vec3(0.35f, 0.28f, 0.2f);
+        bit.life = 2.2f;
+        bit.maxLife = 2.2f;
+        bit.size = 1.3f;
+        skirmish.effects.push_back(bit);
+        Fx fire;
+        fire.kind = 2;
+        fire.position = at;
+        fire.velocity = Vec3((i - 5) * 1.5f, 4.f, (i % 3 - 1) * 1.5f);
+        fire.color = Vec3(1.f, 0.35f, 0.08f);
+        fire.life = 1.6f;
+        fire.maxLife = 1.6f;
+        fire.size = 1.4f;
+        skirmish.effects.push_back(fire);
+    }
+}
+
 void resetSkirmish(Skirmish& skirmish)
 {
     skirmish.player = skirmish.playerStart;
@@ -336,12 +416,15 @@ void resetSkirmish(Skirmish& skirmish)
     skirmish.banditHp = 100.f;
     skirmish.playerGun = 0.f;
     skirmish.banditGun = 0.f;
+    skirmish.playerAmmo = skirmish.ammoMax;
+    skirmish.banditAmmo = skirmish.ammoMax;
     skirmish.won = false;
     skirmish.lost = false;
     skirmish.bolts.clear();
+    skirmish.effects.clear();
 }
 
-void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt)
+void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, GroundHeight ground)
 {
     if (!skirmish.active || dt <= 0.f)
     {
@@ -359,7 +442,8 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt)
         pilot.throttleRate = -0.5f;
         pilot.fire = false;
     }
-    stepFlight(skirmish.player, skirmish.playerCraft, pilot, dt);
+    float playerGround = ground ? ground(skirmish.player.position.x, skirmish.player.position.z) : 0.f;
+    stepFlight(skirmish.player, skirmish.playerCraft, pilot, dt, playerGround);
 
     PilotInput banditInput;
     if (skirmish.won)
@@ -380,19 +464,22 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt)
     {
         banditInput.pitch *= 0.25f;
     }
-    stepFlight(skirmish.bandit, skirmish.banditCraft, banditInput, dt);
+    float banditGround = ground ? ground(skirmish.bandit.position.x, skirmish.bandit.position.z) : 0.f;
+    stepFlight(skirmish.bandit, skirmish.banditCraft, banditInput, dt, banditGround);
 
     skirmish.playerGun -= dt;
     skirmish.banditGun -= dt;
-    if (pilot.fire && skirmish.playerGun <= 0.f && !skirmish.lost && !skirmish.won)
+    if (pilot.fire && skirmish.playerGun <= 0.f && skirmish.playerAmmo > 0 && !skirmish.lost && !skirmish.won)
     {
         fire(skirmish, skirmish.player, 0);
         skirmish.playerGun = 0.11f;
+        skirmish.playerAmmo -= 1;
     }
-    if (banditInput.fire && skirmish.banditGun <= 0.f && !skirmish.won && !skirmish.lost)
+    if (banditInput.fire && skirmish.banditGun <= 0.f && skirmish.banditAmmo > 0 && !skirmish.won && !skirmish.lost)
     {
         fire(skirmish, skirmish.bandit, 1);
         skirmish.banditGun = 0.16f;
+        skirmish.banditAmmo -= 1;
     }
 
     for (Bolt& bolt : skirmish.bolts)
@@ -406,25 +493,76 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt)
         if (bolt.owner == 0 && !skirmish.won && struck(bolt, skirmish.bandit))
         {
             skirmish.banditHp -= skirmish.playerDamage;
+            spawnBurst(skirmish, bolt.position, skirmish.playerDamage, 2);
             bolt.life = 0.f;
         }
         else if (bolt.owner == 1 && !skirmish.lost && struck(bolt, skirmish.player))
         {
             skirmish.playerHp -= skirmish.banditDamage;
+            spawnBurst(skirmish, bolt.position, skirmish.banditDamage, 1);
             bolt.life = 0.f;
         }
     }
 
+    if (skirmish.banditHp > 0.f && skirmish.banditHp < 40.f)
+    {
+        Fx fireTrail;
+        fireTrail.kind = 2;
+        fireTrail.position = skirmish.bandit.position - skirmish.bandit.orientation.rotate(Vec3(3.f, 0.f, 0.f));
+        fireTrail.velocity = Vec3(0.f, 3.f, 0.f);
+        fireTrail.color = Vec3(1.f, 0.3f, 0.05f);
+        fireTrail.life = 0.6f;
+        fireTrail.maxLife = 0.6f;
+        fireTrail.size = 2.6f;
+        skirmish.effects.push_back(fireTrail);
+    }
+
     if (skirmish.banditHp <= 0.f)
     {
+        if (!skirmish.won)
+        {
+            spawnExplosion(skirmish, skirmish.bandit.position);
+        }
         skirmish.banditHp = 0.f;
         skirmish.won = true;
     }
     if (skirmish.playerHp <= 0.f)
     {
+        if (!skirmish.lost)
+        {
+            spawnExplosion(skirmish, skirmish.player.position);
+        }
         skirmish.playerHp = 0.f;
         skirmish.lost = true;
     }
+
+    for (Fx& fx : skirmish.effects)
+    {
+        if (fx.life <= 0.f)
+        {
+            continue;
+        }
+        if (fx.follow == 1 || fx.follow == 2)
+        {
+            const FlightState& host = fx.follow == 1 ? skirmish.player : skirmish.bandit;
+            fx.position = host.position + host.orientation.rotate(fx.velocity);
+        }
+        else
+        {
+            fx.position = fx.position + fx.velocity * dt;
+            if (fx.kind == 3)
+            {
+                fx.velocity.y -= 9.8f * dt;
+            }
+        }
+        fx.life -= dt;
+    }
+    skirmish.effects.erase(
+        std::remove_if(
+            skirmish.effects.begin(),
+            skirmish.effects.end(),
+            [](const Fx& fx) { return fx.life <= 0.f; }),
+        skirmish.effects.end());
 }
 
 Mesh boltMesh(const Skirmish& skirmish)
@@ -450,6 +588,41 @@ Mesh boltMesh(const Skirmish& skirmish)
         side = side * 0.35f;
         Vec3 color = bolt.owner == 0 ? Vec3(1.f, 0.82f, 0.35f) : Vec3(1.f, 0.45f, 0.28f);
         mesh.quad(bolt.position - side, end - side, end + side, bolt.position + side, color, Vec3(0.f, 1.f, 0.f), 0.95f);
+    }
+    return mesh;
+}
+
+Mesh effectMesh(const Skirmish& skirmish, Vec3 cameraRight, Vec3 cameraUp)
+{
+    Mesh mesh;
+    Vec3 right = normalize(cameraRight);
+    Vec3 up = normalize(cameraUp);
+    if (length(right) < 0.5f)
+    {
+        right = Vec3(1.f, 0.f, 0.f);
+    }
+    if (length(up) < 0.5f)
+    {
+        up = Vec3(0.f, 1.f, 0.f);
+    }
+    for (const Fx& fx : skirmish.effects)
+    {
+        if (fx.life <= 0.f || fx.kind == 6)
+        {
+            continue;
+        }
+        float age = 1.f - fx.life / fx.maxLife;
+        float size = fx.size;
+        if (fx.kind == 1 || fx.kind == 4)
+        {
+            size *= 1.f + age * 3.f;
+        }
+        float alpha = fx.kind == 5 ? 0.85f : (1.f - age);
+        Vec3 a = fx.position - right * size - up * size;
+        Vec3 b = fx.position + right * size - up * size;
+        Vec3 c = fx.position + right * size + up * size;
+        Vec3 d = fx.position - right * size + up * size;
+        mesh.quad(a, b, c, d, fx.color, up, alpha);
     }
     return mesh;
 }

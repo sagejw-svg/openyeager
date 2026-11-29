@@ -11,6 +11,7 @@
 #include "Skirmish.h"
 #include "StickConfig.h"
 #include "Types.h"
+#include "World.h"
 
 #include <algorithm>
 #include <cmath>
@@ -464,6 +465,28 @@ void testFormatsAndFight()
     lever.throttle = 0.85f;
     yeager::stepFlight(powered, yeager::builtinArrow(), lever, 0.05f);
     CHECK(std::fabs(powered.throttle - 0.85f) < 0.001f);
+
+    CHECK(std::fabs(yeager::terrainHeight(0.f, 0.f)) < 0.01f);
+    CHECK(std::fabs(yeager::terrainHeight(3500.f, 2400.f)) > 1.f);
+    CHECK(yeager::skyZenithColor(12.f).y > yeager::skyZenithColor(0.f).y);
+    CHECK(yeager::sunDirection(12.f).y > 0.5f);
+    CHECK(yeager::sunDirection(0.f).y < 0.f);
+    yeager::Mesh daySky = yeager::makeSkyDome(12.f, yeager::Vec3(0.f, 200.f, 0.f));
+    yeager::Mesh panel = yeager::makeCockpit(yeager::Era::Vietnam);
+    CHECK(daySky.vertices.size() > 30);
+    CHECK(panel.vertices.size() > 30);
+
+    yeager::Skirmish hit = yeager::makeRangeDrill(yeager::builtinArrow());
+    int ammoBefore = hit.playerAmmo;
+    hit.player.position = yeager::Vec3(0.f, 400.f, 0.f);
+    hit.player.orientation = yeager::Quat::identity();
+    hit.player.velocity = yeager::Vec3(80.f, 0.f, 0.f);
+    hit.bandit.position = yeager::Vec3(24.f, 400.f, 0.f);
+    yeager::PilotInput guns;
+    guns.fire = true;
+    yeager::stepSkirmish(hit, guns, 0.02f);
+    CHECK(hit.playerAmmo == ammoBefore - 1);
+    CHECK(!hit.effects.empty());
 }
 
 void testFont()

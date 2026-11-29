@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(open_yeager VERSION 0.2.0 LANGUAGES CXX)
+project(open_yeager VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -55,6 +55,7 @@ add_library(yeager_core STATIC
     src/Points.cpp
     src/Skirmish.cpp
     src/StickConfig.cpp
+    src/World.cpp
 )
 target_include_directories(yeager_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 

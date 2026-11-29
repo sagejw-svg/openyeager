@@ -4,6 +4,7 @@
 #include "Install.h"
 #include "Renderer.h"
 #include "Skirmish.h"
+#include "World.h"
 
 #include <SDL3/SDL.h>
 
@@ -71,8 +72,8 @@ void cameraPose(const FlightState& state, int mode, Vec3& eye, Vec3& target, Vec
     }
     else if (mode == 2)
     {
-        back = Vec3(1.5f, 0.72f, 0.f);
-        look = Vec3(40.f, 0.4f, 0.f);
+        back = Vec3(1.02f, 0.50f, 0.f);
+        look = Vec3(8.f, 0.16f, 0.f);
     }
     else
     {
@@ -187,7 +188,7 @@ int runGame(const GameConfig& config)
     std::ofstream log(std::filesystem::current_path() / "open-yeager.log");
     if (log)
     {
-        log << "Open Yeager 0.2.0\n" << reportText;
+        log << "Open Yeager 0.3.0\n" << reportText;
     }
 
     std::vector<LibArchive> libraries = openLibraries(report);
@@ -222,7 +223,11 @@ int runGame(const GameConfig& config)
 
     AircraftDef freeCraft = aircraft;
     FlightState state = fight.active ? fight.player : makeStartState(aircraft);
-    Mesh scenery = makeScenery();
+    Mesh classicScenery = makeScenery();
+    Mesh modernScenery = makeModernWorld();
+    Mesh cockpitWw2 = makeCockpit(Era::WorldWarII);
+    Mesh cockpitKorea = makeCockpit(Era::Korea);
+    Mesh cockpitVietnam = makeCockpit(Era::Vietnam);
     Mesh aircraftMesh = makeArrow();
     Mesh banditMesh = tintCopy(aircraftMesh, 0.85f, 0.45f, 0.38f);
     Mesh shadow = makeDisc(20);
@@ -257,9 +262,14 @@ int runGame(const GameConfig& config)
     Vec3 target;
     Vec3 up;
     cameraPose(state, 0, eye, target, up);
-    int cameraMode = 0;
+    int cameraMode = config.camera % 3;
     bool paused = false;
     bool help = false;
+    bool classic = config.classic;
+    bool cleanHud = false;
+    float hour = config.hour;
+    float clock = 0.f;
+    int era = fight.era;
     bool stickMenu = false;
     int stickRow = 0;
     std::vector<bool> menuWas(512, false);
@@ -277,6 +287,41 @@ int runGame(const GameConfig& config)
             input.handle(event);
         }
         input.sample();
+        {
+            int keyCount = 0;
+            const bool* keyboard = SDL_GetKeyboardState(&keyCount);
+            auto tapped = [&](SDL_Scancode scancode) -> bool
+            {
+                int index = static_cast<int>(scancode);
+                bool down = keyboard && index >= 0 && index < keyCount && keyboard[index];
+                bool was = index >= 0 && index < static_cast<int>(menuWas.size()) && menuWas[static_cast<std::size_t>(index)];
+                if (index >= 0 && index < static_cast<int>(menuWas.size()))
+                {
+                    menuWas[static_cast<std::size_t>(index)] = down;
+                }
+                return down && !was;
+            };
+            if (!stickMenu && tapped(SDL_SCANCODE_L))
+            {
+                classic = !classic;
+            }
+            if (!stickMenu && tapped(SDL_SCANCODE_T))
+            {
+                hour += 3.f;
+                if (hour >= 24.f)
+                {
+                    hour -= 24.f;
+                }
+            }
+            if (!stickMenu && tapped(SDL_SCANCODE_K))
+            {
+                cleanHud = !cleanHud;
+            }
+            if (!stickMenu && tapped(SDL_SCANCODE_V))
+            {
+                era = (era + 1) % 3;
+            }
+        }
         if (input.stickSetupEdge())
         {
             stickMenu = !stickMenu;
@@ -441,6 +486,10 @@ int runGame(const GameConfig& config)
         }
 
         PilotInput pilot = input.flight();
+        if (config.holdFire)
+        {
+            pilot.fire = true;
+        }
         if (stickMenu)
         {
             pilot = PilotInput();
@@ -450,13 +499,14 @@ int runGame(const GameConfig& config)
         {
             if (fight.active)
             {
-                stepSkirmish(fight, pilot, dt);
+                stepSkirmish(fight, pilot, dt, classic ? nullptr : terrainHeight);
                 state = fight.player;
                 aircraft = fight.playerCraft;
             }
             else
             {
-                stepFlight(state, aircraft, pilot, dt);
+                float ground = classic ? 0.f : terrainHeight(state.position.x, state.position.z);
+                stepFlight(state, aircraft, pilot, dt, ground);
             }
             if (pilot.fire)
             {
@@ -465,6 +515,15 @@ int runGame(const GameConfig& config)
             else if (tracer > 0.f)
             {
                 tracer -= dt;
+            }
+            if (config.screenshotPath.empty())
+            {
+                hour += dt / 90.f;
+                if (hour >= 24.f)
+                {
+                    hour -= 24.f;
+                }
+                clock += dt;
             }
         };
         if (!config.screenshotPath.empty())
@@ -535,8 +594,36 @@ int runGame(const GameConfig& config)
         frame.tracerA = state.position + state.orientation.rotate(Vec3(6.2f, 0.f, 0.f));
         frame.tracerB = frame.tracerA + state.orientation.rotate(Vec3(140.f, 0.f, 0.f));
         frame.stalled = state.stalled;
-        frame.scenery = &scenery;
+        frame.scenery = classic ? &classicScenery : &modernScenery;
         frame.shadow = &shadow;
+        frame.classicLook = classic;
+        frame.sky = nullptr;
+        frame.clouds = nullptr;
+        frame.cockpit = nullptr;
+        frame.needles = nullptr;
+        frame.gauges = nullptr;
+        Mesh skyMesh;
+        Mesh cloudMesh;
+        Mesh needleMesh;
+        Mesh gaugeMesh;
+        if (!classic)
+        {
+            skyMesh = makeSkyDome(hour, eye);
+            cloudMesh = makeClouds(hour, clock);
+            frame.sky = &skyMesh;
+            frame.clouds = &cloudMesh;
+            frame.fogColor = hazeColor(hour, state.position.y);
+            frame.fogStart = hazeStart(state.position.y);
+            frame.fogEnd = hazeEnd(state.position.y);
+            frame.sunDir = sunDirection(hour);
+        }
+        else
+        {
+            frame.fogColor = Vec3(0.70f, 0.76f, 0.80f);
+            frame.fogStart = 1600.f;
+            frame.fogEnd = 8100.f;
+            frame.sunDir = Vec3(-0.35f, 0.85f, 0.25f);
+        }
         frame.bandit = nullptr;
         frame.banditModel = Mat4::identity();
         frame.effects = nullptr;
@@ -553,6 +640,9 @@ int runGame(const GameConfig& config)
             frame.bandit = fight.banditWire.vertices.empty() ? &banditMesh : &fight.banditWire;
             frame.banditModel = Mat4::rigid(fight.bandit.position, fight.bandit.orientation);
             bolts = boltMesh(fight);
+            Vec3 look = normalize(target - eye);
+            Vec3 right = normalize(cross(look, up));
+            bolts.append(effectMesh(fight, right, up));
             frame.effects = &bolts;
             if (!fight.props.empty())
             {
@@ -560,7 +650,20 @@ int runGame(const GameConfig& config)
                 frame.propAt = &fight.propAt;
             }
         }
+        Mesh hiddenAircraft;
         frame.aircraft = playerDraw;
+        if (!classic && cameraMode == 2)
+        {
+            frame.aircraft = &hiddenAircraft;
+            frame.props = nullptr;
+            frame.cockpit = era == 1 ? &cockpitKorea : (era == 2 ? &cockpitVietnam : &cockpitWw2);
+            int ammo = fight.active ? fight.playerAmmo : 200;
+            int ammoMax = fight.active ? fight.ammoMax : 200;
+            needleMesh = makeCockpitNeedles(static_cast<Era>(era), state, ammo, ammoMax);
+            frame.needles = &needleMesh;
+            gaugeMesh = makeGaugeOverlay(static_cast<Era>(era), state, ammo, ammoMax);
+            frame.gauges = &gaugeMesh;
+        }
 
         const float scale = 2.4f;
         float y = 22.f;
@@ -626,7 +729,7 @@ int runGame(const GameConfig& config)
             line("ARROWS BIND   I INVERT   [ ] DEADZONE   , . CURVE", 0.7f, 0.75f, 0.68f);
             line(pathToUtf8(input.stickConfigPath()), 0.55f, 0.6f, 0.55f);
         }
-        else
+        else if (!cleanHud)
         {
             line(aircraft.name + "  " + std::string(kCameraName[cameraMode]), 0.93f, 0.94f, 0.90f);
         line(labeled("IAS", whole(state.indicatedMps * 1.943844f) + " KT"), 0.86f, 0.95f, 0.78f);
@@ -671,7 +774,48 @@ int runGame(const GameConfig& config)
             line("GUNS LIVE   M DRILL", 0.7f, 0.72f, 0.68f);
         }
         }
+        if (cleanHud && fight.active && fight.won)
+        {
+            line("BANDIT DOWN", 0.95f, 0.9f, 0.4f);
+        }
+        if (cleanHud && fight.active && fight.lost)
+        {
+            line("YOU ARE DOWN", 0.95f, 0.3f, 0.22f);
+        }
+        if (fight.active)
+        {
+            Mat4 projection = Mat4::perspective(60.f * kPi / 180.f, pixelsH > 0 ? static_cast<float>(pixelsW) / pixelsH : 1.f, 0.2f, 40000.f);
+            Mat4 view = Mat4::lookAt(eye, target, up);
+            Mat4 viewProjection = Mat4::multiply(projection, view);
+            Vec3 forward = normalize(target - eye);
+            for (const Fx& fx : fight.effects)
+            {
+                if (fx.kind != 6 || fx.life <= 0.f || fx.text.empty())
+                {
+                    continue;
+                }
+                if (dot(fx.position - eye, forward) < 2.f)
+                {
+                    continue;
+                }
+                Vec3 clip = viewProjection.transformPoint(fx.position);
+                if (clip.x < -1.2f || clip.x > 1.2f || clip.y < -1.2f || clip.y > 1.2f)
+                {
+                    continue;
+                }
+                HudLine floater;
+                floater.text = fx.text;
+                floater.x = (clip.x * 0.5f + 0.5f) * static_cast<float>(pixelsW);
+                floater.y = (1.f - (clip.y * 0.5f + 0.5f)) * static_cast<float>(pixelsH);
+                floater.r = fx.color.x;
+                floater.g = fx.color.y;
+                floater.b = fx.color.z;
+                frame.hud.push_back(floater);
+            }
+        }
 
+        if (!cleanHud)
+        {
         std::string status = dataLine(report);
         HudLine right;
         right.text = status;
@@ -682,11 +826,11 @@ int runGame(const GameConfig& config)
         right.b = 0.75f;
         frame.hud.push_back(right);
 
-        std::string hint = fight.fromInstall ? "H HELP   C CAMERA   P PAUSE   R RESET   ESC QUIT"
-                                             : "M DRILL   H HELP   C CAMERA   P PAUSE   R RESET";
+        std::string hint = classic ? "CLASSIC  L LOOK" : "MODERN  L LOOK";
+        hint += fight.fromInstall ? "   C COCKPIT   T TIME   K CLEAN" : "   M DRILL   C COCKPIT   T TIME   K CLEAN";
         if (help)
         {
-            hint = "F2 STICK  S/DOWN BACK  W/UP FWD  A/D ROLL  Q/E RUDDER  Z/X OR STICK THROTTLE  SPACE FIRE";
+            hint = "F2 STICK  L CLASSIC  T TIME  K CLEAN HUD  V ERA  SPACE FIRE";
         }
         HudLine bottom;
         bottom.text = hint;
@@ -706,6 +850,7 @@ int runGame(const GameConfig& config)
             pad.g = 0.70f;
             pad.b = 0.62f;
             frame.hud.push_back(pad);
+        }
         }
 
         renderer.draw(frame);

@@ -1,10 +1,13 @@
 # Open Yeager
 
 An unofficial, clean-room flight sandbox aimed at Chuck Yeager's Air Combat
-(Electronic Arts, 1991, DOS). Version 0.2.0 flies one historic mission from
+(Electronic Arts, 1991, DOS). Version 0.3.0 flies one historic mission from
 your DOS v1.0 libraries: guns that hit, one bandit, and an aircraft sized
 from that install's flight files. It does not ship any of that install.
 With no libraries, the built-in Arrow still flies, and M starts a range drill.
+The default view is original art: a heightmapped field, a day and night sky,
+a gauge panel in the nose camera, and combat sparks. L switches back to the
+flat classic field.
 
 This is not affiliated with Electronic Arts or the estate of Chuck Yeager.
 The names are used only to say which game this is a remake of. Nothing in
@@ -12,10 +15,31 @@ this repository is taken from the original game.
 
 ![Arrow over the field, no original data loaded](docs/flight.png)
 
+![Daytime field, runway, and hangars](docs/terrain-day.png)
+
+![Sunset](docs/terrain-dusk.png)
+
+![Night](docs/terrain-night.png)
+
+![Nose camera, World War II gauge panel](docs/cockpit.png)
+
+![Range drill, guns firing](docs/combat.png)
+
+![Classic flat field, L](docs/classic.png)
+
 ## What works
 
 - A window you can resize, at the display's real pixel size. Chase, close,
   and nose cameras. Keyboard and gamepad. Stick back raises the nose.
+- A heightmapped field with a blended surface, a runway, hangars, a tower,
+  and trees. The sky has a sun, clouds, and haze that thickens with altitude.
+  T steps the clock three hours. Night darkens the ground with the sun.
+- Nose camera (C until it says NOSE): an original gauge panel for the
+  mission era, or V to cycle World War II, Korea, and Vietnam. Airspeed,
+  altitude, heading, attitude, G, throttle, and ammo. K hides the text HUD.
+- Hits throw sparks, smoke, a damage mark, and a floating damage number.
+  A burning aircraft leaves a fire trail. Destroying one leaves a burst.
+  L, or `--classic`, returns to the flat checker and the old sky gradient.
 - No install: the Arrow from `data/aircraft/arrow.json`. M or `--drill`
   starts a one-bandit fight. Guns hit. The bandit shoots back.
 - An install: `.FMD` and `.FME` (LZSS, in `2B.LIB`) size the six flyable
@@ -40,8 +64,9 @@ and the Arrow still flies.
   opponent class id indexes a table in `YEAGER.EXE`, which is not parsed.
 - The mission module's win bytecode is not executed. Winning means the bandit
   is shot down. One mission loads. There is no mission menu and no campaign.
-- Pictures, cockpits, and sound are not decoded. The ground is the flat
-  field, plus any point-file prop the mission names.
+- Pictures and sound from the libraries are not decoded. The gauge panel,
+  terrain, and sky are original drawing, not the 1991 bitmaps. The ground
+  heights are procedural. A mission can still place a point-file prop.
 
 The rest of the road to the real game is [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -104,6 +129,10 @@ Do not commit what `extract` writes.
 | Guns | Space | A / south, or stick trigger |
 | Range drill (no install) | M | Stick button 5 by default |
 | Camera | C | Y / north, or stick button 2 |
+| Classic field | L | |
+| Time of day | T | |
+| Clean HUD | K | |
+| Cockpit era | V | |
 | Stick setup | F2 | |
 | Help | H or F1 | X / west |
 | Pause | P | Start |
@@ -174,9 +203,11 @@ They use synthetic EALIB fixtures and the Arrow JSON.
 
 `yeager_tests` covers the archive round-trip, LZSS literals and a
 back-reference, a synthetic `.FMD` through a flag-1 member, a one-record
-`scenario.bin`, a tiny `.S` module, a gun hit, the bandit turning toward the
-player, the Arrow's hands-off flight, and the HUD strokes. Where a real v1.0
-file would be the right fixture, the test builds one in memory instead.
+`scenario.bin`, a tiny `.S` module, a gun hit that also spends a round and
+leaves an effect, the bandit turning toward the player, the Arrow's hands-off
+flight, terrain height on the field and on a hill, day versus night sky, and
+the HUD strokes. Where a real v1.0 file would be the right fixture, the test
+builds one in memory instead.
 
 ## What to try with your DOS v1.0 files
 
@@ -187,17 +218,22 @@ file would be the right fixture, the test builds one in memory instead.
    or `scenario.bin` fails, the reason is in that log and the Arrow still
    flies.
 3. Fly the mission. Space (or the gamepad A button) fires. The bandit's hit
-   points drop when the tracers meet it. Shooting it down should say
-   `BANDIT DOWN`. R restarts that mission.
-4. If you and the bandit start on top of each other, or the log says the
+   points drop when the tracers meet it, with sparks and a floating number.
+   Shooting it down should say `BANDIT DOWN`. R restarts that mission.
+4. C until the camera reads NOSE. The gauges should move with speed, altitude,
+   heading, and throttle. V cycles the panel era. T steps morning, afternoon,
+   dusk, and night. L returns to the flat classic field. K hides the text HUD.
+5. If you and the bandit start on top of each other, or the log says the
    spawn separation was rejected, the coordinate scale needs another look.
    That line is the one to send back.
-5. `open-yeager-unlib list 2B.LIB` should show `P51.FMD`, `P51.FME`, and the
+6. `open-yeager-unlib list 2B.LIB` should show `P51.FMD`, `P51.FME`, and the
    other five pairs. Do not commit an extract.
 
 ## Status
 
-Version 0.2.0. One historic mission, guns, one bandit, flight numbers from
-the install when you have one, and the Arrow drill when you do not. Not a
-campaign. The remaining size of the work is in
+Version 0.3.0. One historic mission, guns, one bandit, flight numbers from
+the install when you have one, and the Arrow drill when you do not. The
+default picture is original terrain, sky, gauges, and combat effects, with
+L for the flat classic field. Not a campaign, and not the 1991 bitmap
+cockpit. The remaining size of the work is in
 [docs/ROADMAP.md](docs/ROADMAP.md).
