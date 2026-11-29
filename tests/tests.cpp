@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #include "Aircraft.h"
 #include "FlightFiles.h"
 #include "FlightModel.h"

@@ -179,6 +179,11 @@ The first configure downloads the SDL 3.4.20 source tarball. The Windows
 GitHub Actions job uploads `open-yeager.exe`, `open-yeager-unlib.exe`, and
 the `data` folder as the artifact `open-yeager-windows`.
 
+A tag named `v*` (for example `v0.3.0`) builds that same Release and publishes
+a GitHub Release. The attached `open-yeager-windows.zip` contains the two
+programs, `data/`, this README, and `LICENSE`. The pack step refuses to
+continue if a DOS library or `YEAGER.EXE` is in that folder.
+
 ## Build on Linux
 
 A C++20 compiler, CMake 3.24 or newer, Ninja, and the X11 and OpenGL headers:
@@ -228,6 +233,19 @@ builds one in memory instead.
    That line is the one to send back.
 6. `open-yeager-unlib list 2B.LIB` should show `P51.FMD`, `P51.FME`, and the
    other five pairs. Do not commit an extract.
+
+## License
+
+The code in this repository is [GPL-3.0-or-later](LICENSE): the GNU General
+Public License, version 3, or any later version published by the Free
+Software Foundation.
+
+The original Chuck Yeager's Air Combat game files belong to Electronic Arts.
+They are not covered by this license, they are not included here, and a
+build or release of this project never ships them. Use a copy you already
+own, from a folder outside this tree.
+
+SDL, which CMake downloads when you build, is under the zlib license.
 
 ## Status
 

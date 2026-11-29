@@ -1,0 +1,60 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Pack the Windows zip
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          Copy-Item build/Release/open-yeager.exe release/
+          Copy-Item build/Release/open-yeager-unlib.exe release/
+          Copy-Item -Recurse data release/data
+          Copy-Item README.md release/README.md
+          Copy-Item LICENSE release/LICENSE
+          $banned = Get-ChildItem -Recurse -File release | Where-Object {
+            $_.Name -match '^(?i)yeager\.(exe|cfg)$' -or $_.Extension -match '^(?i)\.lib$'
+          }
+          if ($banned) {
+            $banned | ForEach-Object { Write-Error "Refusing to publish game data: $($_.FullName)" }
+            exit 1
+          }
+          foreach ($folder in @("game", "gamedata", "original", "yeager-data", "extract")) {
+            if (Test-Path (Join-Path release $folder)) {
+              Write-Error "Refusing to publish a game-data folder: $folder"
+              exit 1
+            }
+          }
+          tar.exe -a -cf open-yeager-windows.zip -C release open-yeager.exe open-yeager-unlib.exe data README.md LICENSE
+          tar.exe -tf open-yeager-windows.zip
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          gh release create "${{ github.ref_name }}" open-yeager-windows.zip `
+            --title "${{ github.ref_name }}" `
+            --notes "Windows build of Open Yeager. The zip contains open-yeager.exe, open-yeager-unlib.exe, the sandbox data folder, README.md, and LICENSE. It does not contain Chuck Yeager's Air Combat game files."
