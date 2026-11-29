@@ -561,6 +561,7 @@ Mesh makeGaugeOverlay(Era era, const FlightState& state, int ammo, int ammoMax)
         disc(cx, cy, radius * 0.86f, style.face);
     };
     rect(-1.f, -1.f, 1.f, -0.05f, style.panel);
+    disc(0.f, -0.42f, 0.15f, style.bezel);
     float shift = clampf(-reading.pitchRad / 0.6f, -0.8f, 0.8f) * 0.11f;
     float cr = std::cos(reading.rollRad);
     float sr = std::sin(reading.rollRad);
@@ -588,7 +589,6 @@ Mesh makeGaugeOverlay(Era era, const FlightState& state, int ammo, int ammoMax)
             place(u0, r0),
             mid > shift ? Vec3(0.25f, 0.48f, 0.78f) : Vec3(0.55f, 0.34f, 0.16f));
     }
-    disc(0.f, -0.42f, 0.15f, style.bezel);
     float topX[] = {-0.72f, -0.36f, 0.36f, 0.72f};
     float topY = -0.42f;
     float asiAngle = -2.3f + clampf(reading.iasKt / style.asiMaxKt, 0.f, 1.f) * 4.6f;

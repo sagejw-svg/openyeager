@@ -86,6 +86,19 @@ void fire(Skirmish& skirmish, const FlightState& state, int owner)
     bolt.velocity = forward * (length(state.velocity) + kBoltSpeed);
     bolt.life = kBoltLife;
     bolt.owner = owner;
+    bolt.kind = 0;
+    skirmish.bolts.push_back(bolt);
+}
+
+void launchMissile(Skirmish& skirmish, const FlightState& state, int owner)
+{
+    Vec3 forward = state.orientation.rotate(Vec3(1.f, 0.f, 0.f));
+    Bolt bolt;
+    bolt.position = state.position + forward * 8.f;
+    bolt.velocity = forward * (length(state.velocity) + 220.f);
+    bolt.life = 4.5f;
+    bolt.owner = owner;
+    bolt.kind = 1;
     skirmish.bolts.push_back(bolt);
 }
 
@@ -189,6 +202,52 @@ Skirmish makeRangeDrill(const AircraftDef& player)
     skirmish.playerStart = airborne(player, Vec3(-200.f, 500.f, 0.f), 0.f, 150.f);
     skirmish.banditStart = airborne(skirmish.banditCraft, Vec3(40.f, 515.f, 12.f), 180.f, 130.f);
     resetSkirmish(skirmish);
+    return skirmish;
+}
+
+Skirmish makeCustomFight(const AircraftDef& player, int era, int enemies)
+{
+    Skirmish skirmish = makeRangeDrill(player);
+    if (era < 0)
+    {
+        era = 0;
+    }
+    if (era > 2)
+    {
+        era = 2;
+    }
+    if (enemies < 1)
+    {
+        enemies = 1;
+    }
+    if (enemies > 3)
+    {
+        enemies = 3;
+    }
+    skirmish.era = era;
+    skirmish.missilesLeft = era == 0 ? 0 : 2;
+    skirmish.title = "Custom fight";
+    skirmish.note = "Sandbox builder. Not a historic mission.";
+    if (enemies >= 2)
+    {
+        FormationSlot wing;
+        wing.friendly = true;
+        wing.hp = 70.f;
+        Vec3 spot = skirmish.playerStart.position + Vec3(-30.f, 0.f, -40.f);
+        wing.start = airborne(player, spot, 0.f, 140.f);
+        wing.state = wing.start;
+        skirmish.formation.push_back(wing);
+    }
+    if (enemies >= 3)
+    {
+        FormationSlot extra;
+        extra.friendly = false;
+        extra.hp = 70.f;
+        Vec3 spot = skirmish.banditStart.position + Vec3(40.f, 10.f, 80.f);
+        extra.start = airborne(skirmish.banditCraft, spot, 180.f, 120.f);
+        extra.state = extra.start;
+        skirmish.formation.push_back(extra);
+    }
     return skirmish;
 }
 
@@ -479,8 +538,18 @@ void resetSkirmish(Skirmish& skirmish)
     skirmish.banditAmmo = skirmish.ammoMax;
     skirmish.won = false;
     skirmish.lost = false;
+    skirmish.primaryDown = false;
+    skirmish.missileTimer = 0.f;
     skirmish.bolts.clear();
     skirmish.effects.clear();
+    for (FormationSlot& slot : skirmish.formation)
+    {
+        slot.state = slot.start;
+        slot.hp = slot.friendly ? 70.f : 70.f;
+        slot.alive = true;
+        slot.gun = 0.f;
+        slot.ammo = 160;
+    }
 }
 
 void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, GroundHeight ground)
@@ -500,6 +569,13 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, Groun
         pilot.pitch = -0.4f;
         pilot.throttleRate = -0.5f;
         pilot.fire = false;
+    }
+    skirmish.missileTimer -= dt;
+    if (pilot.missile && skirmish.era >= 1 && skirmish.missilesLeft > 0 && skirmish.missileTimer <= 0.f && !skirmish.lost)
+    {
+        launchMissile(skirmish, skirmish.player, 0);
+        skirmish.missilesLeft -= 1;
+        skirmish.missileTimer = 1.5f;
     }
     float playerGround = ground ? ground(skirmish.player.position.x, skirmish.player.position.z) : 0.f;
     stepFlight(skirmish.player, craftWithDamage(skirmish.playerCraft, skirmish.playerHp), pilot, dt, playerGround);
@@ -549,19 +625,58 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, Groun
         {
             continue;
         }
+        if (bolt.kind == 1)
+        {
+            Vec3 aim = skirmish.player.position;
+            if (bolt.owner == 0)
+            {
+                aim = skirmish.bandit.position;
+            }
+            Vec3 seek = aim - bolt.position;
+            float dist = length(seek);
+            if (dist > 1.f)
+            {
+                Vec3 want = seek / dist * (length(bolt.velocity) + 40.f * dt);
+                bolt.velocity = bolt.velocity * 0.92f + want * 0.08f;
+            }
+        }
         bolt.position = bolt.position + bolt.velocity * dt;
         bolt.life -= dt;
-        if (bolt.owner == 0 && !skirmish.won && struck(bolt, skirmish.bandit))
+        float hitDamage = bolt.kind == 1 ? 34.f : skirmish.playerDamage;
+        if (bolt.owner == 0 && skirmish.banditHp > 0.f && struck(bolt, skirmish.bandit))
         {
-            skirmish.banditHp -= skirmish.playerDamage;
-            spawnBurst(skirmish, bolt.position, skirmish.playerDamage, 2);
+            skirmish.banditHp -= hitDamage;
+            spawnBurst(skirmish, bolt.position, hitDamage, 2);
+            if (bolt.kind == 1)
+            {
+                spawnExplosion(skirmish, bolt.position);
+            }
             bolt.life = 0.f;
+            continue;
         }
-        else if (bolt.owner == 1 && !skirmish.lost && struck(bolt, skirmish.player))
+        if (bolt.owner != 0 && !skirmish.lost && struck(bolt, skirmish.player))
         {
             skirmish.playerHp -= skirmish.banditDamage;
             spawnBurst(skirmish, bolt.position, skirmish.banditDamage, 1);
             bolt.life = 0.f;
+            continue;
+        }
+        if (bolt.owner == 0)
+        {
+            for (FormationSlot& slot : skirmish.formation)
+            {
+                if (slot.friendly || !slot.alive || slot.hp <= 0.f)
+                {
+                    continue;
+                }
+                if (struck(bolt, slot.state))
+                {
+                    slot.hp -= hitDamage;
+                    spawnBurst(skirmish, bolt.position, hitDamage, 0);
+                    bolt.life = 0.f;
+                    break;
+                }
+            }
         }
     }
 
@@ -580,11 +695,66 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, Groun
 
     if (skirmish.banditHp <= 0.f)
     {
-        if (!skirmish.won)
+        if (!skirmish.primaryDown)
         {
             spawnExplosion(skirmish, skirmish.bandit.position);
+            skirmish.primaryDown = true;
         }
         skirmish.banditHp = 0.f;
+    }
+    for (FormationSlot& slot : skirmish.formation)
+    {
+        if (!slot.alive)
+        {
+            continue;
+        }
+        slot.gun -= dt;
+        if (slot.friendly)
+        {
+            Vec3 aim = skirmish.player.position + skirmish.player.orientation.rotate(Vec3(25.f, 0.f, -35.f));
+            FlightState ghost = skirmish.player;
+            ghost.position = aim;
+            PilotInput steer = pursue(slot.state, ghost, dt, skirmish.era);
+            steer.fire = false;
+            if (skirmish.banditHp > 0.f)
+            {
+                Vec3 toBandit = skirmish.bandit.position - slot.state.position;
+                float away = length(toBandit);
+                Vec3 nose = slot.state.orientation.rotate(Vec3(1.f, 0.f, 0.f));
+                if (away > 40.f && away < gunRangeMeters(skirmish.era) && dot(nose, toBandit / away) > 0.97f &&
+                    slot.ammo > 0 && slot.gun <= 0.f)
+                {
+                    fire(skirmish, slot.state, 0);
+                    slot.gun = 0.18f;
+                    slot.ammo -= 1;
+                }
+            }
+            float groundY = ground ? ground(slot.state.position.x, slot.state.position.z) : 0.f;
+            stepFlight(slot.state, craftWithDamage(skirmish.playerCraft, slot.hp), steer, dt, groundY);
+        }
+        else
+        {
+            PilotInput steer = pursue(slot.state, skirmish.player, dt, skirmish.era);
+            float groundY = ground ? ground(slot.state.position.x, slot.state.position.z) : 0.f;
+            stepFlight(slot.state, craftWithDamage(skirmish.banditCraft, slot.hp), steer, dt, groundY);
+        }
+        if (slot.hp <= 0.f)
+        {
+            slot.alive = false;
+            spawnExplosion(skirmish, slot.state.position);
+            slot.hp = 0.f;
+        }
+    }
+    bool hostiles = skirmish.banditHp > 0.f;
+    for (const FormationSlot& slot : skirmish.formation)
+    {
+        if (!slot.friendly && slot.alive && slot.hp > 0.f)
+        {
+            hostiles = true;
+        }
+    }
+    if (!hostiles)
+    {
         skirmish.won = true;
     }
     if (skirmish.playerHp <= 0.f)
@@ -647,7 +817,12 @@ Mesh boltMesh(const Skirmish& skirmish)
             side = Vec3(1.f, 0.f, 0.f);
         }
         side = side * 0.35f;
-        Vec3 color = bolt.owner == 0 ? Vec3(1.f, 0.82f, 0.35f) : Vec3(1.f, 0.45f, 0.28f);
+        Vec3 color = bolt.kind == 1 ? Vec3(1.f, 0.35f, 0.12f) : (bolt.owner == 0 ? Vec3(1.f, 0.82f, 0.35f) : Vec3(1.f, 0.45f, 0.28f));
+        if (bolt.kind == 1)
+        {
+            end = bolt.position - dir * 8.f;
+            side = side * 1.8f;
+        }
         mesh.quad(bolt.position - side, end - side, end + side, bolt.position + side, color, Vec3(0.f, 1.f, 0.f), 0.95f);
     }
     return mesh;

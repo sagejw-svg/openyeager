@@ -606,6 +606,16 @@ void Renderer::draw(const DrawFrame& frame)
         }
         drawMesh(m_bandit, viewProjection, frame.banditModel, true);
     }
+    for (const DrawFrame::ExtraDraw& extra : frame.formation)
+    {
+        if (extra.mesh == nullptr || extra.mesh->vertices.empty())
+        {
+            continue;
+        }
+        uploadData(m_dynamic, *extra.mesh, true);
+        m_gl->Enable(GL_CULL_FACE);
+        drawMesh(m_dynamic, viewProjection, extra.model, true);
+    }
     if (frame.props != nullptr && frame.propAt != nullptr)
     {
         std::size_t count = frame.props->size();

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(open_yeager VERSION 0.4.0 LANGUAGES CXX)
+project(open_yeager VERSION 0.5.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -18,7 +18,7 @@ set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
 set(SDL_TESTS OFF CACHE BOOL "" FORCE)
 set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(SDL_INSTALL OFF CACHE BOOL "" FORCE)
-set(SDL_AUDIO OFF CACHE BOOL "" FORCE)
+set(SDL_AUDIO ON CACHE BOOL "" FORCE)
 set(SDL_GPU OFF CACHE BOOL "" FORCE)
 set(SDL_RENDER OFF CACHE BOOL "" FORCE)
 set(SDL_CAMERA OFF CACHE BOOL "" FORCE)
@@ -57,6 +57,8 @@ add_library(yeager_core STATIC
     src/StickConfig.cpp
     src/World.cpp
     src/UserPaths.cpp
+    src/Audio.cpp
+    src/Playtest.cpp
 )
 target_include_directories(yeager_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
@@ -66,6 +68,7 @@ add_executable(open-yeager
     src/Input.cpp
     src/Renderer.cpp
     src/AppIcon.cpp
+    src/AudioOut.cpp
 )
 target_link_libraries(open-yeager PRIVATE yeager_core SDL3::SDL3 OpenGL::GL)
 target_sources(open-yeager PRIVATE src/DataFolderDialog.cpp)

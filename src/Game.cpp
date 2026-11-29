@@ -2,6 +2,8 @@
 #include "Game.h"
 
 #include "AppIcon.h"
+#include "AudioOut.h"
+#include "Playtest.h"
 #include "Input.h"
 #include "Install.h"
 #include "Renderer.h"
@@ -142,6 +144,13 @@ int runGame(const GameConfig& config)
         std::cerr << "SDL_Init failed: " << SDL_GetError() << "\n";
         return 1;
     }
+    if (std::getenv("OPENYEAGER_NO_AUDIO") == nullptr)
+    {
+        if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
+        {
+            std::cerr << "Audio init failed; continuing without sound\n";
+        }
+    }
 
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
@@ -167,6 +176,22 @@ int runGame(const GameConfig& config)
         SDL_DestroySurface(icon);
     }
     SDL_StartTextInput(window);
+    AudioOut audio;
+    std::string audioError;
+    if (std::getenv("OPENYEAGER_NO_AUDIO") == nullptr)
+    {
+        int playbackCount = 0;
+        SDL_AudioDeviceID* playback = SDL_GetAudioPlaybackDevices(&playbackCount);
+        SDL_free(playback);
+        if (playbackCount > 0 && !audio.start(audioError))
+        {
+            std::cout << "Audio unavailable: " << audioError << "\n";
+        }
+        else if (playbackCount <= 0)
+        {
+            std::cout << "No audio device; synthesized sound is silent\n";
+        }
+    }
 
     std::filesystem::path aircraftPath = findAircraftFile(pathFromUtf8(config.exeDirectory), config.aircraftPath);
     AircraftDef aircraft = builtinArrow();
@@ -214,6 +239,12 @@ int runGame(const GameConfig& config)
     std::vector<MissionListing> missionList;
     bool missionMenu = false;
     int missionRow = 0;
+    int buildEra = 0;
+    int buildFoes = 1;
+    bool missilePulse = false;
+    float prevPlayerHp = 100.f;
+    int prevAmmo = 200;
+    bool prevWon = false;
     Skirmish fight;
     if (config.drill)
     {
@@ -270,6 +301,7 @@ int runGame(const GameConfig& config)
     if (!renderer.init(window, error))
     {
         std::cerr << "Renderer init failed: " << error << "\n";
+        audio.stop();
         SDL_DestroyWindow(window);
         SDL_Quit();
         return 1;
@@ -412,11 +444,52 @@ int runGame(const GameConfig& config)
                     state = fight.player;
                     missionMenu = false;
                 }
+                if (tapped(SDL_SCANCODE_LEFTBRACKET))
+                {
+                    buildFoes = buildFoes <= 1 ? 3 : buildFoes - 1;
+                }
+                if (tapped(SDL_SCANCODE_RIGHTBRACKET))
+                {
+                    buildFoes = buildFoes >= 3 ? 1 : buildFoes + 1;
+                }
+                if (tapped(SDL_SCANCODE_COMMA))
+                {
+                    buildEra = (buildEra + 2) % 3;
+                }
+                if (tapped(SDL_SCANCODE_PERIOD))
+                {
+                    buildEra = (buildEra + 1) % 3;
+                }
+                if (tapped(SDL_SCANCODE_B))
+                {
+                    fight = makeCustomFight(freeCraft, buildEra, buildFoes);
+                    aircraft = freeCraft;
+                    state = fight.player;
+                    era = fight.era;
+                    missionMenu = false;
+                    std::cout << fight.note << " foes=" << buildFoes << " era=" << buildEra << "\n";
+                }
             }
             else if (!missionList.empty() && !stickMenu && tapped(SDL_SCANCODE_F3))
             {
                 missionMenu = true;
                 paused = true;
+            }
+            if (!missionMenu && !stickMenu && tapped(SDL_SCANCODE_G))
+            {
+                missilePulse = true;
+            }
+            if (tapped(SDL_SCANCODE_F8))
+            {
+                audio.settings().muted = !audio.settings().muted;
+            }
+            if (tapped(SDL_SCANCODE_F6))
+            {
+                audio.settings().master = clampf(audio.settings().master - 0.1f, 0.f, 1.f);
+            }
+            if (tapped(SDL_SCANCODE_F7))
+            {
+                audio.settings().master = clampf(audio.settings().master + 0.1f, 0.f, 1.f);
             }
         }
 
@@ -590,6 +663,8 @@ int runGame(const GameConfig& config)
         }
 
         PilotInput pilot = input.flight();
+        pilot.missile = missilePulse;
+        missilePulse = false;
         if (config.holdFire)
         {
             pilot.fire = true;
@@ -736,6 +811,7 @@ int runGame(const GameConfig& config)
         }
         frame.bandit = nullptr;
         frame.banditModel = Mat4::identity();
+        frame.formation.clear();
         frame.effects = nullptr;
         frame.props = nullptr;
         frame.propAt = nullptr;
@@ -757,7 +833,34 @@ int runGame(const GameConfig& config)
                 frame.props = &fight.props;
                 frame.propAt = &fight.propAt;
             }
+            frame.formation.clear();
+            for (const FormationSlot& slot : fight.formation)
+            {
+                if (!slot.alive)
+                {
+                    continue;
+                }
+                DrawFrame::ExtraDraw extra;
+                extra.mesh = slot.friendly ? &aircraftMesh : &banditMesh;
+                extra.model = Mat4::rigid(slot.state.position, slot.state.orientation);
+                frame.formation.push_back(extra);
+            }
         }
+        AudioFrame sound = audio.settings();
+        sound.era = era;
+        sound.throttle = state.throttle;
+        sound.airspeedMps = state.indicatedMps;
+        sound.stall = state.stalled;
+        sound.gun = fight.active && fight.playerAmmo < prevAmmo;
+        sound.hit = fight.active && fight.playerHp < prevPlayerHp - 0.5f;
+        sound.explosion = fight.won && !prevWon;
+        sound.warnG = state.gLoad > 7.5f;
+        sound.warnFuel = state.fuel < 0.15f;
+        sound.warnAmmo = fight.active && fight.ammoMax > 0 && fight.playerAmmo * 5 < fight.ammoMax;
+        audio.submit(sound);
+        prevPlayerHp = fight.playerHp;
+        prevAmmo = fight.playerAmmo;
+        prevWon = fight.won;
         Mesh hiddenAircraft;
         frame.aircraft = playerDraw;
         if (!classic && cameraMode == 2)
@@ -926,7 +1029,8 @@ int runGame(const GameConfig& config)
         if (missionMenu)
         {
             line("MISSIONS", 0.95f, 0.92f, 0.62f);
-            line("UP DOWN  ENTER FLIES  M DRILL  F3 RETURNS", 0.82f, 0.84f, 0.78f);
+            line("UP DOWN ENTER  M DRILL  [ ] FOES  , . ERA  B BUILD", 0.82f, 0.84f, 0.78f);
+            line(std::string("BUILD ERA ") + std::to_string(buildEra) + "  FOES " + std::to_string(buildFoes), 0.9f, 0.8f, 0.45f);
             const int count = static_cast<int>(missionList.size());
             int start = missionRow - 5;
             if (start < 0)
@@ -1050,6 +1154,7 @@ int runGame(const GameConfig& config)
     }
 
     renderer.shutdown();
+    audio.stop();
     SDL_DestroyWindow(window);
     SDL_Quit();
     return failed ? 1 : 0;

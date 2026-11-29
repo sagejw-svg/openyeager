@@ -44,6 +44,12 @@ struct DrawFrame
     const Mesh* shadow;
     const Mesh* bandit;
     Mat4 banditModel;
+    struct ExtraDraw
+    {
+        const Mesh* mesh;
+        Mat4 model;
+    };
+    std::vector<ExtraDraw> formation;
     const Mesh* effects;
     const std::vector<Mesh>* props;
     const std::vector<Vec3>* propAt;

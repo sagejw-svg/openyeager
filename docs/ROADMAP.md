@@ -57,12 +57,17 @@ their own rules, decoded cockpit bitmaps, or sound.
   steering, not a copy of the 1991 logic.
 - [ ] Each mission's own win and lose test. The module's x86 trailer is not
   executed, and no second interpretation of that bytecode is invented here.
-- [ ] Wingmen, extra bandits, bombers, and ground targets. Parsed objects are
-  still props. Their types are not in the fields this build reads.
-- [ ] Missiles.
+- [x] v0.5.0 Sandbox wingman and one extra bandit from the mission-list builder
+  (`[` `]` foe count, comma/period era, B to start). Bombers and ground
+  targets are still props. Their types are not in the fields this build reads.
+- [x] v0.5.0 Korea and Vietnam: G fires up to two steering missiles. World War II
+  has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
-- [ ] A mission builder.
+- [x] v0.5.0 Original synthesized sound (prop or jet, wind, guns, hits,
+  explosion, stall horn, warning tone). F6/F7 volume, F8 mute. `.DRV` driver
+  code in the libraries is documented and not executed. See
+  [SOUND.md](SOUND.md) and [PARITY_REPORT.md](PARITY_REPORT.md).
 - [x] v0.4.0 Nose-camera round gauges are live: airspeed, two-hand altimeter,
   compass card, attitude, turn-and-slip, vertical speed, RPM from throttle,
   G, fuel, ammo, and warning lamps. Faces are original and era-styled.

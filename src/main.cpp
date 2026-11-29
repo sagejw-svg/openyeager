@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Aircraft.h"
+#include "Playtest.h"
 #include "DataFolderDialog.h"
 #include "FlightModel.h"
 #include "Game.h"
@@ -52,6 +53,8 @@ void printHelp()
         << "Keyboard: S/Down stick back, W/Up stick forward, A/D roll, Q/E rudder,\n"
         << "Z/X throttle, Space guns, C camera, L classic look, T time of day,\n"
         << "K clean HUD, V cockpit era, P pause, R reset, M drill, F2 stick, H or ? help.\n"
+        << "Sound: F6/F7 master volume, F8 mute. G launches a missile in Korea or Vietnam.\n"
+        << "Mission list: [ ] enemy count, comma/period era, B starts that sandbox fight.\n"
         << "Xbox pad, no setup: left stick pitch/roll with stick back = nose up,\n"
         << "right trigger throttle up, left trigger throttle down, bumpers rudder,\n"
         << "A fire, Y camera, X cockpit era, View/Back help, Start pause, B reset.\n"
@@ -126,6 +129,12 @@ int main(int argc, char** argv)
         else if (arg == "--headless")
         {
             headless = true;
+        }
+        else if (arg == "--playtest")
+        {
+            yeager::PlaytestReport report = yeager::runPlaytest();
+            std::cout << report.text;
+            return report.ok ? 0 : 1;
         }
         else if (arg == "--drill")
         {

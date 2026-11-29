@@ -18,6 +18,14 @@ struct Bolt
     Vec3 velocity;
     float life;
     int owner;
+    int kind;
+
+    Bolt()
+        : life(0.f)
+        , owner(0)
+        , kind(0)
+    {
+    }
 };
 
 struct Fx
@@ -38,6 +46,26 @@ struct Fx
         , size(1.f)
         , kind(0)
         , follow(0)
+    {
+    }
+};
+
+struct FormationSlot
+{
+    bool friendly;
+    bool alive;
+    FlightState state;
+    FlightState start;
+    float hp;
+    float gun;
+    int ammo;
+
+    FormationSlot()
+        : friendly(false)
+        , alive(true)
+        , hp(80.f)
+        , gun(0.f)
+        , ammo(160)
     {
     }
 };
@@ -76,6 +104,10 @@ struct Skirmish
     Mesh banditWire;
     std::vector<Mesh> props;
     std::vector<Vec3> propAt;
+    std::vector<FormationSlot> formation;
+    int missilesLeft;
+    float missileTimer;
+    bool primaryDown;
 
     Skirmish()
         : active(false)
@@ -92,11 +124,15 @@ struct Skirmish
         , ammoMax(200)
         , won(false)
         , lost(false)
+        , missilesLeft(0)
+        , missileTimer(0.f)
+        , primaryDown(false)
     {
     }
 };
 
 Skirmish makeRangeDrill(const AircraftDef& player);
+Skirmish makeCustomFight(const AircraftDef& player, int era, int enemies);
 Result<std::vector<ScenarioRecord>> loadScenarioRecords(const std::vector<LibArchive>& libraries);
 Result<Skirmish> loadHistoricMission(const std::vector<LibArchive>& libraries, int catalogIndex);
 Result<Skirmish> loadHistoricSkirmish(const std::vector<LibArchive>& libraries);

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Aircraft.h"
+#include "Audio.h"
+#include "Playtest.h"
 #include "FlightFiles.h"
 #include "FlightModel.h"
 #include "HudFont.h"
@@ -553,6 +555,40 @@ void testAppConfig()
     std::filesystem::remove_all(dir);
 }
 
+void testSynth()
+{
+    yeager::Synth synth;
+    yeager::AudioFrame quiet;
+    quiet.throttle = 0.05f;
+    quiet.airspeedMps = 20.f;
+    yeager::AudioFrame loud = quiet;
+    loud.throttle = 1.f;
+    loud.airspeedMps = 160.f;
+    float quietBuf[256];
+    float loudBuf[256];
+    synth.mix(quietBuf, 256, quiet);
+    yeager::Synth other;
+    other.mix(loudBuf, 256, loud);
+    float quietEnergy = 0.f;
+    float loudEnergy = 0.f;
+    for (int i = 0; i < 256; ++i)
+    {
+        quietEnergy += std::fabs(quietBuf[i]);
+        loudEnergy += std::fabs(loudBuf[i]);
+    }
+    CHECK(loudEnergy > quietEnergy);
+    yeager::AudioFrame muted = loud;
+    muted.muted = true;
+    float muteBuf[64];
+    synth.mix(muteBuf, 64, muted);
+    float muteEnergy = 0.f;
+    for (float sample : muteBuf)
+    {
+        muteEnergy += std::fabs(sample);
+    }
+    CHECK(muteEnergy < 0.001f);
+}
+
 void testLiveGauges()
 {
     yeager::FlightState slow = yeager::makeStartState(yeager::builtinArrow());
@@ -680,7 +716,11 @@ int main()
     testAppConfig();
     testGamepadDefaults();
     testMissionList();
+    testSynth();
     testLiveGauges();
+    yeager::PlaytestReport play = yeager::runPlaytest();
+    std::cout << play.text;
+    CHECK(play.ok);
     testBanditEnergy();
     testSolidAircraft();
     testFont();

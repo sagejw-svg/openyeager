@@ -18,6 +18,7 @@ struct PilotInput
     bool throttleAbsolute;
     float throttle;
     bool fire;
+    bool missile;
 
     PilotInput()
         : pitch(0.f)
@@ -27,6 +28,7 @@ struct PilotInput
         , throttleAbsolute(false)
         , throttle(0.f)
         , fire(false)
+        , missile(false)
     {
     }
 };
