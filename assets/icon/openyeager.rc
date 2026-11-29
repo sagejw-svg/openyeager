@@ -1,0 +1,3 @@
+// Application icon. Windows uses the lowest-numbered icon for Explorer,
+// shortcuts, the taskbar, and Add/Remove Programs.
+1 ICON "openyeager.ico"

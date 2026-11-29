@@ -94,6 +94,7 @@ private:
     bool m_prevClassic;
     bool m_prevStickSetup;
     bool m_prevQuitKey;
+    bool m_questionHelp;
     std::string m_controllerNotice;
 
     void openGamepad(SDL_JoystickID id);

@@ -53,6 +53,7 @@ Input::Input()
     , m_prevClassic(false)
     , m_prevStickSetup(false)
     , m_prevQuitKey(false)
+    , m_questionHelp(false)
 {
 }
 
@@ -198,6 +199,24 @@ void Input::handle(const SDL_Event& event)
     if (event.type == SDL_EVENT_QUIT)
     {
         m_quit = true;
+    }
+    else if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
+    {
+        // '?' is layout-independent: the keycode is the character the layout
+        // produces, and Shift+Slash covers the US position if the keycode does not.
+        const bool shift = (event.key.mod & SDL_KMOD_SHIFT) != 0;
+        if (event.key.key == SDLK_QUESTION || (shift && event.key.scancode == SDL_SCANCODE_SLASH))
+        {
+            m_questionHelp = true;
+        }
+    }
+    else if (event.type == SDL_EVENT_TEXT_INPUT)
+    {
+        const char* text = event.text.text;
+        if (text && text[0] == '?' && text[1] == '\0')
+        {
+            m_questionHelp = true;
+        }
     }
     else if (event.type == SDL_EVENT_JOYSTICK_ADDED)
     {
@@ -409,7 +428,8 @@ void Input::sample()
     bool pause = key(SDL_SCANCODE_P) || button(SDL_GAMEPAD_BUTTON_START) || stickPause;
     bool reset = key(SDL_SCANCODE_R) || button(SDL_GAMEPAD_BUTTON_EAST) || stickReset;
     bool camera = key(SDL_SCANCODE_C) || button(SDL_GAMEPAD_BUTTON_NORTH) || stickCamera;
-    bool help = key(SDL_SCANCODE_H) || key(SDL_SCANCODE_F1) || button(SDL_GAMEPAD_BUTTON_BACK);
+    bool help = key(SDL_SCANCODE_H) || key(SDL_SCANCODE_F1) || button(SDL_GAMEPAD_BUTTON_BACK) || m_questionHelp;
+    m_questionHelp = false;
     bool era = button(SDL_GAMEPAD_BUTTON_WEST);
     bool timeForward = button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
     bool timeBack = button(SDL_GAMEPAD_BUTTON_DPAD_LEFT);

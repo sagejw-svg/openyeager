@@ -1,10 +1,10 @@
 ; Inno Setup script for Open Yeager.
-; The compiler is given /DMyAppVersion=0.3.2 from the release workflow.
+; The compiler is given /DMyAppVersion=0.3.3 from the release workflow.
 ; This script copies only the staged build. It never reads the DOS data folder
 ; the player selects; that path is written into their open-yeager.cfg.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.3.2"
+  #define MyAppVersion "0.3.3"
 #endif
 
 #define MyAppName "Open Yeager"
@@ -20,6 +20,7 @@ DefaultDirName={autopf}\OpenYeager
 DefaultGroupName=Open Yeager
 DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
+SetupIconFile=..\assets\icon\openyeager.ico
 OutputDir=..\dist
 OutputBaseFilename=OpenYeager-Setup-{#MyAppVersion}
 Compression=lzma2

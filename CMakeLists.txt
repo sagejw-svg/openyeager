@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(open_yeager VERSION 0.3.2 LANGUAGES CXX)
+project(open_yeager VERSION 0.3.3 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -65,10 +65,12 @@ add_executable(open-yeager
     src/Game.cpp
     src/Input.cpp
     src/Renderer.cpp
+    src/AppIcon.cpp
 )
 target_link_libraries(open-yeager PRIVATE yeager_core SDL3::SDL3 OpenGL::GL)
 target_sources(open-yeager PRIVATE src/DataFolderDialog.cpp)
 if(WIN32)
+    target_sources(open-yeager PRIVATE assets/icon/openyeager.rc)
     target_link_libraries(open-yeager PRIVATE ole32 shell32 uuid)
 endif()
 

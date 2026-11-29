@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Game.h"
 
+#include "AppIcon.h"
 #include "Input.h"
 #include "Install.h"
 #include "Renderer.h"
@@ -158,6 +159,13 @@ int runGame(const GameConfig& config)
         SDL_Quit();
         return 1;
     }
+    SDL_Surface* icon = loadAppIcon();
+    if (icon)
+    {
+        SDL_SetWindowIcon(window, icon);
+        SDL_DestroySurface(icon);
+    }
+    SDL_StartTextInput(window);
 
     std::filesystem::path aircraftPath = findAircraftFile(pathFromUtf8(config.exeDirectory), config.aircraftPath);
     AircraftDef aircraft = builtinArrow();
@@ -863,7 +871,7 @@ int runGame(const GameConfig& config)
         hint += fight.fromInstall ? "   C COCKPIT   T TIME   K CLEAN" : "   M DRILL   C COCKPIT   T TIME   K CLEAN";
         if (help)
         {
-            hint = "H HELP  F2 STICK  ESC QUIT";
+            hint = "? OR H HELP  F2 STICK  ESC QUIT";
         }
         HudLine bottom;
         bottom.text = hint;
@@ -893,7 +901,7 @@ int runGame(const GameConfig& config)
                 "RT THROTTLE UP   LT THROTTLE DOWN",
                 "LB RB RUDDER   RIGHT STICK ALSO YAWS",
                 "A FIRE   Y CAMERA   X ERA   B RESET",
-                "VIEW HELP   START PAUSE",
+                "? OR H OR VIEW  HELP   START PAUSE",
                 "DPAD LEFT RIGHT TIME   UP HUD   DOWN CLASSIC",
                 "F2 REMAPS A FLIGHT STICK   STICK.CFG OVERRIDES",
             };

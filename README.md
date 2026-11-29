@@ -1,7 +1,7 @@
 # Open Yeager
 
 An unofficial, clean-room flight sandbox aimed at Chuck Yeager's Air Combat
-(Electronic Arts, 1991, DOS). Version 0.3.2 flies one historic mission from
+(Electronic Arts, 1991, DOS). Version 0.3.3 flies one historic mission from
 your DOS v1.0 libraries: guns that hit, one bandit, and an aircraft sized
 from that install's flight files. It does not ship any of that install.
 With no libraries, the built-in Arrow still flies, and M starts a range drill.
@@ -93,7 +93,7 @@ is fetched by CMake (zlib license); it is the one third-party dependency.
 ## Install on Windows
 
 The player build is the GitHub Release installer,
-`OpenYeager-Setup-0.3.2.exe`. It does not contain the original game.
+`OpenYeager-Setup-0.3.3.exe`. It does not contain the original game.
 
 1. Run the installer. The first page is the GPL-3.0 license.
 2. Choose an install for all users (the default, `C:\Program Files\OpenYeager`)
@@ -170,7 +170,7 @@ Do not commit what `extract` writes.
 | Clean HUD | K | D-pad up |
 | Cockpit era | V | X |
 | Stick setup | F2 | Flight sticks only |
-| Help | H or F1 | View / Back |
+| Help | H, F1, or ? | View / Back |
 | Pause | P | Start |
 | Reset | R | B |
 | Quit | Esc | |
@@ -220,7 +220,7 @@ The first configure downloads the SDL 3.4.20 source tarball. The Windows
 GitHub Actions job uploads `open-yeager.exe`, `open-yeager-unlib.exe`, and
 the `data` folder as the artifact `open-yeager-windows`.
 
-A tag named `v*` (for example `v0.3.2`) builds that same Release and publishes
+A tag named `v*` (for example `v0.3.3`) builds that same Release and publishes
 a GitHub Release. The attached `open-yeager-windows.zip` contains the two
 programs, `data/`, this README, and `LICENSE`. `OpenYeager-Setup-<version>.exe`
 is an Inno Setup installer built from that same folder. The pack step refuses
@@ -258,7 +258,7 @@ builds one in memory instead.
 
 ## What to try with your DOS v1.0 files
 
-1. Install `OpenYeager-Setup-0.3.2.exe`, or build the Release executable as
+1. Install `OpenYeager-Setup-0.3.3.exe`, or build the Release executable as
    above, and point it at the folder that holds the seven files.
 2. The console and `%LOCALAPPDATA%\OpenYeager\open-yeager.log` should name a
    historic mission, the
@@ -290,9 +290,12 @@ own, from a folder outside this tree.
 
 SDL, which CMake downloads when you build, is under the zlib license.
 
+The application icon is original art made for this project. It is covered by
+the same GPL-3.0-or-later terms as the code. It is not taken from the 1991 game.
+
 ## Status
 
-Version 0.3.2. One historic mission, guns, one bandit, flight numbers from
+Version 0.3.3. One historic mission, guns, one bandit, flight numbers from
 the install when you have one, and the Arrow drill when you do not. The
 default picture is original terrain, sky, gauges, and combat effects, with
 L for the flat classic field. Not a campaign, and not the 1991 bitmap

@@ -37,7 +37,9 @@ guessed:
 
 Not done, and not claimed: the 1991 flight integrator, the class table inside
 `YEAGER.EXE`, the mission win bytecode, missiles, the other 49 missions as
-their own rules, decoded cockpit bitmaps, or sound.
+their own rules, decoded cockpit bitmaps, or sound. The chase-view aircraft
+is still a thin white wire, which is the next picture to replace with a solid
+shaded airplane.
 
 ## Original-art view, beside the milestones
 
