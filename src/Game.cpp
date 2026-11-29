@@ -671,14 +671,12 @@ int runGame(const GameConfig& config)
         frame.props = nullptr;
         frame.propAt = nullptr;
         Mesh bolts;
+        // Point files stay props. The airplanes themselves are the solid shaded
+        // model, so a loaded .PNT wire does not replace the chase-view body.
         const Mesh* playerDraw = &aircraftMesh;
         if (fight.active)
         {
-            if (!fight.playerWire.vertices.empty())
-            {
-                playerDraw = &fight.playerWire;
-            }
-            frame.bandit = fight.banditWire.vertices.empty() ? &banditMesh : &fight.banditWire;
+            frame.bandit = &banditMesh;
             frame.banditModel = Mat4::rigid(fight.bandit.position, fight.bandit.orientation);
             bolts = boltMesh(fight);
             Vec3 look = normalize(target - eye);

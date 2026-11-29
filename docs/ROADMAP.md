@@ -37,9 +37,24 @@ guessed:
 
 Not done, and not claimed: the 1991 flight integrator, the class table inside
 `YEAGER.EXE`, the mission win bytecode, missiles, the other 49 missions as
-their own rules, decoded cockpit bitmaps, or sound. The chase-view aircraft
-is still a thin white wire, which is the next picture to replace with a solid
-shaded airplane.
+their own rules, decoded cockpit bitmaps, or sound.
+
+## Parity checklist
+
+- [x] v0.3.4 Solid shaded player and bandit in chase view. Original geometry,
+  not a converted model. `.PNT` wires remain props only.
+- [ ] Mission picker for every `scenario.bin` record.
+- [ ] Opponent class names from `YEAGER.EXE` read as data, never executed.
+  Blocked until that table's layout is checked. The id is shown; the bandit
+  still uses the other flyable aircraft of the same era.
+- [ ] Era-appropriate dogfight steering beyond pure pursuit.
+- [ ] Each mission's own win and lose test. The module's x86 trailer is not
+  executed, and no second interpretation of that bytecode is invented here.
+- [ ] Wingmen and more than one bandit.
+- [ ] Bombers and ground targets.
+- [ ] Missiles, and damage that changes the flight model.
+- [ ] A mission builder.
+- [ ] A per-aircraft fidelity pass or a debrief.
 
 ## Original-art view, beside the milestones
 

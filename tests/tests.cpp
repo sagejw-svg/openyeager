@@ -553,6 +553,22 @@ void testAppConfig()
     std::filesystem::remove_all(dir);
 }
 
+void testSolidAircraft()
+{
+    yeager::Mesh body = yeager::makeArrow();
+    CHECK(body.vertices.size() > 80);
+    int lit = 0;
+    for (const yeager::Vertex& vertex : body.vertices)
+    {
+        float n = vertex.nx * vertex.nx + vertex.ny * vertex.ny + vertex.nz * vertex.nz;
+        if (n > 0.5f)
+        {
+            ++lit;
+        }
+    }
+    CHECK(lit > 40);
+}
+
 void testFont()
 {
     int blank = litPixels("");
@@ -574,6 +590,7 @@ int main()
     testFormatsAndFight();
     testAppConfig();
     testGamepadDefaults();
+    testSolidAircraft();
     testFont();
     if (g_failed != 0)
     {
