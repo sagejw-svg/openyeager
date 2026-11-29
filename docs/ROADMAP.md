@@ -51,14 +51,22 @@ their own rules, decoded cockpit bitmaps, or sound.
 - [ ] Opponent class names from `YEAGER.EXE` read as data, never executed.
   Blocked until that table's layout is checked. The id is shown; the bandit
   still uses the other flyable aircraft of the same era.
-- [ ] Era-appropriate dogfight steering beyond pure pursuit.
+- [x] v0.4.0 Dogfight steering uses energy: a slow or distant bandit adds
+  power, and a fast bandit inside gun range unloads and rolls away. Gun range
+  is shorter in World War II than in Korea or Vietnam. This is sandbox
+  steering, not a copy of the 1991 logic.
 - [ ] Each mission's own win and lose test. The module's x86 trailer is not
   executed, and no second interpretation of that bytecode is invented here.
-- [ ] Wingmen and more than one bandit.
-- [ ] Bombers and ground targets.
-- [ ] Missiles, and damage that changes the flight model.
+- [ ] Wingmen, extra bandits, bombers, and ground targets. Parsed objects are
+  still props. Their types are not in the fields this build reads.
+- [ ] Missiles.
+- [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
+  HP and ammo remaining after the bandit goes down.
 - [ ] A mission builder.
-- [ ] A per-aircraft fidelity pass or a debrief.
+- [x] v0.4.0 Nose-camera round gauges are live: airspeed, two-hand altimeter,
+  compass card, attitude, turn-and-slip, vertical speed, RPM from throttle,
+  G, fuel, ammo, and warning lamps. Faces are original and era-styled.
+  Classic look (L) still removes them.
 
 ## Original-art view, beside the milestones
 
@@ -68,9 +76,8 @@ drawing, on by default, with L (or `--classic`) for the flat field:
 - A heightmapped field, blended ground color, a runway, hangars, a tower,
   and trees. The heights are procedural. They are not a map from the libraries.
 - A sky dome with a sun, clouds, and altitude haze. T steps the clock.
-- A nose-camera gauge panel for World War II, Korea, and Vietnam (V cycles).
-  Airspeed, altitude, heading, attitude, G, throttle, and rounds remaining.
-  K hides the text HUD. These are not the original cockpit bitmaps.
+- A nose-camera panel of round, era-styled instruments driven by the flight
+  model. Not the original cockpit bitmaps. K hides the text HUD.
 - Hit sparks, smoke, fire trails, debris, an explosion, a damage mark, and a
   floating damage number.
 

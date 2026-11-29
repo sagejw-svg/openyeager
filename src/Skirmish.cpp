@@ -94,7 +94,32 @@ bool struck(const Bolt& bolt, const FlightState& state)
     return length(bolt.position - state.position) < kHitRadius;
 }
 
-PilotInput pursue(const FlightState& self, const FlightState& target, float dt)
+float gunRangeMeters(int era)
+{
+    if (era <= 0)
+    {
+        return 420.f;
+    }
+    if (era == 1)
+    {
+        return 750.f;
+    }
+    return 1200.f;
+}
+
+AircraftDef craftWithDamage(const AircraftDef& craft, float hp)
+{
+    float health = clampf(hp / 100.f, 0.f, 1.f);
+    float keep = 0.4f + 0.6f * health;
+    AircraftDef hurt = craft;
+    hurt.maxThrustN *= keep;
+    hurt.pitchAuthority *= keep;
+    hurt.rollAuthority *= keep;
+    hurt.yawAuthority *= keep;
+    return hurt;
+}
+
+PilotInput pursue(const FlightState& self, const FlightState& target, float dt, int era)
 {
     PilotInput input;
     Vec3 offset = target.position - self.position;
@@ -108,17 +133,23 @@ PilotInput pursue(const FlightState& self, const FlightState& target, float dt)
     input.pitch = clampf(body.y * 2.2f, -1.f, 1.f);
     input.yaw = clampf(body.z * 2.2f, -1.f, 1.f);
     input.roll = clampf(input.yaw * 0.85f, -1.f, 1.f);
-    if (distance > 500.f)
+    float speed = length(self.velocity);
+    float range = gunRangeMeters(era);
+    if (speed < 95.f || distance > range)
     {
-        input.throttleRate = 0.35f;
+        input.throttleRate = 0.55f;
+    }
+    else if (distance < range * 0.35f && speed > 130.f)
+    {
+        input.throttleRate = -0.5f;
+        input.pitch = -0.65f;
+        input.roll = body.z > 0.f ? -1.f : 1.f;
     }
     else if (distance < 180.f)
     {
-        input.throttleRate = -0.2f;
+        input.throttleRate = -0.15f;
     }
-    Vec3 forward = self.orientation.rotate(Vec3(1.f, 0.f, 0.f));
     (void)dt;
-    (void)forward;
     return input;
 }
 
@@ -471,7 +502,7 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, Groun
         pilot.fire = false;
     }
     float playerGround = ground ? ground(skirmish.player.position.x, skirmish.player.position.z) : 0.f;
-    stepFlight(skirmish.player, skirmish.playerCraft, pilot, dt, playerGround);
+    stepFlight(skirmish.player, craftWithDamage(skirmish.playerCraft, skirmish.playerHp), pilot, dt, playerGround);
 
     PilotInput banditInput;
     if (skirmish.won)
@@ -481,19 +512,21 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, Groun
     }
     else if (!skirmish.lost)
     {
-        banditInput = pursue(skirmish.bandit, skirmish.player, dt);
+        banditInput = pursue(skirmish.bandit, skirmish.player, dt, skirmish.era);
         Vec3 offset = skirmish.player.position - skirmish.bandit.position;
         float distance = length(offset);
         Vec3 forward = skirmish.bandit.orientation.rotate(Vec3(1.f, 0.f, 0.f));
         float align = distance > 1.f ? dot(forward, offset / distance) : 0.f;
-        banditInput.fire = align > 0.975f && distance < 850.f && distance > 40.f;
+        float guns = gunRangeMeters(skirmish.era);
+        float alignNeed = skirmish.era <= 0 ? 0.99f : 0.96f;
+        banditInput.fire = align > alignNeed && distance < guns && distance > 40.f;
     }
     if (skirmish.banditCraft.gLimit > 0.f && skirmish.bandit.gLoad > skirmish.banditCraft.gLimit && banditInput.pitch > 0.f)
     {
         banditInput.pitch *= 0.25f;
     }
     float banditGround = ground ? ground(skirmish.bandit.position.x, skirmish.bandit.position.z) : 0.f;
-    stepFlight(skirmish.bandit, skirmish.banditCraft, banditInput, dt, banditGround);
+    stepFlight(skirmish.bandit, craftWithDamage(skirmish.banditCraft, skirmish.banditHp), banditInput, dt, banditGround);
 
     skirmish.playerGun -= dt;
     skirmish.banditGun -= dt;

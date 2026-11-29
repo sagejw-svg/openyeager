@@ -42,6 +42,7 @@ struct FlightState
     float betaRad;
     float gLoad;
     float indicatedMps;
+    float fuel;
     bool stalled;
     bool onGround;
 
@@ -51,6 +52,7 @@ struct FlightState
         , betaRad(0.f)
         , gLoad(1.f)
         , indicatedMps(0.f)
+        , fuel(1.f)
         , stalled(false)
         , onGround(false)
     {

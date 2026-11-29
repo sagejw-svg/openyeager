@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "World.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace yeager
@@ -370,97 +371,160 @@ const char* eraLabel(Era era)
     return "WWII";
 }
 
-Mesh makeCockpit(Era era)
+struct GaugeFace
 {
-    Vec3 panel(0.30f, 0.32f, 0.24f);
-    Vec3 bezel(0.55f, 0.42f, 0.22f);
-    Vec3 pad(0.18f, 0.16f, 0.12f);
+    Vec3 panel;
+    Vec3 bezel;
+    Vec3 face;
+    Vec3 mark;
+    Vec3 needle;
+    float asiMaxKt;
+};
+
+GaugeFace gaugeFace(Era era)
+{
+    GaugeFace style;
+    style.panel = Vec3(0.30f, 0.28f, 0.20f);
+    style.bezel = Vec3(0.62f, 0.46f, 0.18f);
+    style.face = Vec3(0.90f, 0.84f, 0.62f);
+    style.mark = Vec3(0.08f, 0.07f, 0.05f);
+    style.needle = Vec3(0.10f, 0.08f, 0.06f);
+    style.asiMaxKt = 450.f;
     if (era == Era::Korea)
     {
-        panel = Vec3(0.42f, 0.44f, 0.46f);
-        bezel = Vec3(0.72f, 0.74f, 0.76f);
-        pad = Vec3(0.22f, 0.24f, 0.26f);
+        style.panel = Vec3(0.55f, 0.57f, 0.60f);
+        style.bezel = Vec3(0.78f, 0.80f, 0.82f);
+        style.face = Vec3(0.93f, 0.93f, 0.90f);
+        style.mark = Vec3(0.06f, 0.07f, 0.08f);
+        style.needle = Vec3(0.12f, 0.12f, 0.12f);
+        style.asiMaxKt = 650.f;
     }
     else if (era == Era::Vietnam)
     {
-        panel = Vec3(0.16f, 0.17f, 0.18f);
-        bezel = Vec3(0.46f, 0.50f, 0.42f);
-        pad = Vec3(0.08f, 0.10f, 0.09f);
+        style.panel = Vec3(0.10f, 0.13f, 0.11f);
+        style.bezel = Vec3(0.35f, 0.42f, 0.32f);
+        style.face = Vec3(0.04f, 0.10f, 0.07f);
+        style.mark = Vec3(0.55f, 0.95f, 0.55f);
+        style.needle = Vec3(0.45f, 1.f, 0.45f);
+        style.asiMaxKt = 800.f;
     }
+    return style;
+}
+
+struct GaugeReadings
+{
+    float iasKt;
+    float altFt;
+    float headingRad;
+    float pitchRad;
+    float rollRad;
+    float turnRad;
+    float slip;
+    float vsFrac;
+    float rpmFrac;
+    float gFrac;
+    float fuel;
+    float ammoFrac;
+    bool stall;
+    bool overG;
+    bool lowFuel;
+    bool lowAmmo;
+};
+
+GaugeReadings readGauges(const FlightState& state, int ammo, int ammoMax)
+{
+    GaugeReadings reading;
+    reading.iasKt = std::max(0.f, state.indicatedMps * 1.943844f);
+    reading.altFt = state.position.y * 3.28084f;
+    reading.headingRad = headingDegrees(state) * kPi / 180.f;
+    Vec3 forward = state.orientation.rotate(Vec3(1.f, 0.f, 0.f));
+    Vec3 up = state.orientation.rotate(Vec3(0.f, 1.f, 0.f));
+    Vec3 right = state.orientation.rotate(Vec3(0.f, 0.f, 1.f));
+    reading.pitchRad = std::asin(clampf(forward.y, -1.f, 1.f));
+    reading.rollRad = std::atan2(right.y, up.y);
+    reading.turnRad = clampf(state.omega.y, -1.2f, 1.2f);
+    reading.slip = clampf(state.betaRad, -0.45f, 0.45f);
+    reading.vsFrac = clampf((state.velocity.y * 196.8504f) / 3000.f, -1.f, 1.f);
+    reading.rpmFrac = clampf(state.throttle, 0.f, 1.f);
+    reading.gFrac = clampf((state.gLoad + 2.f) / 11.f, 0.f, 1.f);
+    reading.fuel = clampf(state.fuel, 0.f, 1.f);
+    reading.ammoFrac = ammoMax > 0 ? clampf(static_cast<float>(ammo) / static_cast<float>(ammoMax), 0.f, 1.f) : 0.f;
+    reading.stall = state.stalled;
+    reading.overG = state.gLoad > 7.5f;
+    reading.lowFuel = reading.fuel < 0.15f;
+    reading.lowAmmo = reading.ammoFrac < 0.2f;
+    return reading;
+}
+
+Mesh makeCockpit(Era era)
+{
+    GaugeFace style = gaugeFace(era);
     Mesh mesh;
-    mesh.addBox(Vec3(1.42f, 0.18f, -0.62f), Vec3(1.70f, 0.78f, 0.62f), panel);
-    mesh.addBox(Vec3(1.20f, 0.55f, -0.70f), Vec3(1.70f, 0.95f, -0.52f), Vec3(0.1f, 0.12f, 0.13f));
-    mesh.addBox(Vec3(1.20f, 0.55f, 0.52f), Vec3(1.70f, 0.95f, 0.70f), Vec3(0.1f, 0.12f, 0.13f));
-    Vec3 centers[] = {
-        Vec3(1.38f, 0.36f, -0.40f),
-        Vec3(1.38f, 0.36f, -0.14f),
-        Vec3(1.38f, 0.36f, 0.14f),
-        Vec3(1.38f, 0.36f, 0.40f),
+    mesh.addBox(Vec3(1.48f, 0.08f, -0.78f), Vec3(1.78f, 0.82f, 0.78f), style.panel);
+    mesh.addBox(Vec3(1.20f, 0.55f, -0.78f), Vec3(1.78f, 1.05f, -0.62f), Vec3(0.08f, 0.09f, 0.10f));
+    mesh.addBox(Vec3(1.20f, 0.55f, 0.62f), Vec3(1.78f, 1.05f, 0.78f), Vec3(0.08f, 0.09f, 0.10f));
+    Vec3 face = style.face;
+    addDial(mesh, Vec3(1.40f, 0.62f, 0.f), 0.14f, Vec3(0.15f, 0.28f, 0.48f), style.bezel);
+    Vec3 rowA[] = {
+        Vec3(1.40f, 0.40f, -0.52f),
+        Vec3(1.40f, 0.40f, -0.18f),
+        Vec3(1.40f, 0.40f, 0.18f),
+        Vec3(1.40f, 0.40f, 0.52f),
     };
-    addDial(mesh, Vec3(1.38f, 0.60f, 0.f), 0.13f, Vec3(0.05f, 0.07f, 0.09f), bezel);
-    Vec3 face = era == Era::Vietnam ? Vec3(0.08f, 0.2f, 0.12f) : Vec3(0.82f, 0.78f, 0.64f);
-    for (Vec3 center : centers)
+    Vec3 rowB[] = {
+        Vec3(1.40f, 0.18f, -0.52f),
+        Vec3(1.40f, 0.18f, -0.18f),
+        Vec3(1.40f, 0.18f, 0.18f),
+        Vec3(1.40f, 0.18f, 0.52f),
+    };
+    for (Vec3 center : rowA)
     {
-        addDial(mesh, center, 0.09f, face, bezel);
+        addDial(mesh, center, 0.11f, face, style.bezel);
     }
-    mesh.addBox(Vec3(1.32f, 0.20f, 0.46f), Vec3(1.55f, 0.32f, 0.58f), pad);
+    for (Vec3 center : rowB)
+    {
+        addDial(mesh, center, 0.09f, face, style.bezel);
+    }
     return mesh;
 }
 
 Mesh makeCockpitNeedles(Era era, const FlightState& state, int ammo, int ammoMax)
 {
+    GaugeFace style = gaugeFace(era);
+    GaugeReadings reading = readGauges(state, ammo, ammoMax);
     Mesh mesh;
-    Vec3 needle = era == Era::Vietnam ? Vec3(0.4f, 1.f, 0.45f) : Vec3(0.15f, 0.15f, 0.12f);
-    Vec3 mark(0.75f, 0.15f, 0.1f);
-    float ias = state.indicatedMps * 1.943844f;
-    float alt = state.position.y * 3.28084f;
-    Vec3 forward = state.orientation.rotate(Vec3(1.f, 0.f, 0.f));
-    Vec3 up = state.orientation.rotate(Vec3(0.f, 1.f, 0.f));
-    Vec3 right = state.orientation.rotate(Vec3(0.f, 0.f, 1.f));
-    float pitch = std::asin(clampf(forward.y, -1.f, 1.f));
-    float roll = std::atan2(right.y, up.y);
-    addAttitude(mesh, Vec3(1.34f, 0.60f, 0.f), pitch, roll);
-    addNeedle(mesh, Vec3(1.34f, 0.36f, -0.40f), -2.2f + clampf(ias / 600.f, 0.f, 1.f) * 4.2f, 0.07f, needle);
-    addNeedle(mesh, Vec3(1.34f, 0.36f, -0.14f), std::fmod(alt, 1000.f) / 1000.f * 2.f * kPi, 0.07f, needle);
-    addNeedle(mesh, Vec3(1.34f, 0.36f, 0.14f), headingDegrees(state) * kPi / 180.f, 0.07f, needle);
-    float gAngle = -1.2f + clampf((state.gLoad + 2.f) / 11.f, 0.f, 1.f) * 2.6f;
-    addNeedle(mesh, Vec3(1.34f, 0.36f, 0.40f), gAngle, 0.07f, needle);
-    float throttle = clampf(state.throttle, 0.f, 1.f);
-    mesh.addBox(
-        Vec3(1.32f, 0.21f, 0.48f),
-        Vec3(1.52f, 0.24f + throttle * 0.07f, 0.54f),
-        mark);
-    int ticks = ammoMax > 0 ? ammoMax / 20 : 0;
-    int left = ammoMax > 0 ? ammo / 20 : 0;
-    for (int i = 0; i < ticks && i < 10; ++i)
+    addAttitude(mesh, Vec3(1.33f, 0.62f, 0.f), reading.pitchRad, reading.rollRad);
+    float asi = -2.3f + clampf(reading.iasKt / style.asiMaxKt, 0.f, 1.f) * 4.6f;
+    addNeedle(mesh, Vec3(1.33f, 0.40f, -0.52f), asi, 0.08f, style.needle);
+    float hundreds = std::fmod(std::fabs(reading.altFt), 1000.f) / 1000.f * 2.f * kPi;
+    float thousands = std::fmod(std::fabs(reading.altFt), 10000.f) / 10000.f * 2.f * kPi;
+    addNeedle(mesh, Vec3(1.33f, 0.40f, -0.18f), hundreds, 0.08f, style.needle);
+    addNeedle(mesh, Vec3(1.33f, 0.40f, -0.18f), thousands, 0.05f, style.mark);
+    for (int tick = 0; tick < 8; ++tick)
     {
-        Vec3 color = i < left ? Vec3(0.3f, 0.85f, 0.35f) : Vec3(0.25f, 0.12f, 0.1f);
-        float z = -0.22f + static_cast<float>(i) * 0.04f;
-        mesh.addBox(Vec3(1.32f, 0.22f, z), Vec3(1.46f, 0.26f, z + 0.025f), color);
+        float card = (static_cast<float>(tick) / 8.f) * 2.f * kPi - reading.headingRad;
+        addNeedle(mesh, Vec3(1.33f, 0.40f, 0.18f), card, tick % 2 == 0 ? 0.07f : 0.04f, style.mark);
     }
-    (void)era;
+    addNeedle(mesh, Vec3(1.33f, 0.40f, 0.52f), reading.turnRad, 0.07f, style.needle);
+    addNeedle(mesh, Vec3(1.33f, 0.18f, -0.52f), reading.vsFrac * 1.4f, 0.06f, style.needle);
+    addNeedle(mesh, Vec3(1.33f, 0.18f, -0.18f), -2.2f + reading.rpmFrac * 4.4f, 0.06f, style.needle);
+    addNeedle(mesh, Vec3(1.33f, 0.18f, 0.18f), -1.2f + reading.gFrac * 2.6f, 0.06f, style.needle);
+    addNeedle(mesh, Vec3(1.33f, 0.18f, 0.52f), -2.2f + reading.fuel * 4.4f, 0.06f, style.needle);
+    Vec3 lamp = reading.stall ? Vec3(0.9f, 0.15f, 0.1f) : Vec3(0.15f, 0.05f, 0.04f);
+    mesh.addBox(Vec3(1.30f, 0.72f, -0.20f), Vec3(1.36f, 0.78f, -0.12f), lamp);
+    lamp = reading.lowFuel ? Vec3(0.95f, 0.65f, 0.1f) : Vec3(0.15f, 0.12f, 0.04f);
+    mesh.addBox(Vec3(1.30f, 0.72f, -0.06f), Vec3(1.36f, 0.78f, 0.02f), lamp);
+    lamp = reading.lowAmmo ? Vec3(0.9f, 0.15f, 0.1f) : Vec3(0.15f, 0.05f, 0.04f);
+    mesh.addBox(Vec3(1.30f, 0.72f, 0.08f), Vec3(1.36f, 0.78f, 0.16f), lamp);
+    lamp = reading.overG ? Vec3(0.95f, 0.65f, 0.1f) : Vec3(0.15f, 0.12f, 0.04f);
+    mesh.addBox(Vec3(1.30f, 0.72f, 0.20f), Vec3(1.36f, 0.78f, 0.28f), lamp);
     return mesh;
 }
 
 Mesh makeGaugeOverlay(Era era, const FlightState& state, int ammo, int ammoMax)
 {
-    Vec3 panel(0.28f, 0.30f, 0.22f);
-    Vec3 bezel(0.55f, 0.42f, 0.22f);
-    Vec3 face(0.86f, 0.82f, 0.68f);
-    Vec3 needle(0.12f, 0.1f, 0.08f);
-    if (era == Era::Korea)
-    {
-        panel = Vec3(0.45f, 0.47f, 0.49f);
-        bezel = Vec3(0.75f, 0.77f, 0.79f);
-        face = Vec3(0.9f, 0.9f, 0.86f);
-    }
-    else if (era == Era::Vietnam)
-    {
-        panel = Vec3(0.14f, 0.16f, 0.15f);
-        bezel = Vec3(0.42f, 0.48f, 0.38f);
-        face = Vec3(0.06f, 0.22f, 0.12f);
-        needle = Vec3(0.45f, 1.f, 0.5f);
-    }
+    GaugeFace style = gaugeFace(era);
+    GaugeReadings reading = readGauges(state, ammo, ammoMax);
     Mesh mesh;
     auto rect = [&](float x0, float y0, float x1, float y1, Vec3 color)
     {
@@ -469,82 +533,105 @@ Mesh makeGaugeOverlay(Era era, const FlightState& state, int ammo, int ammoMax)
     };
     auto disc = [&](float cx, float cy, float radius, Vec3 color)
     {
-        const int segments = 18;
+        const int segments = 22;
         Vec3 center(cx, cy, 0.f);
         for (int i = 0; i < segments; ++i)
         {
             float a0 = (static_cast<float>(i) / segments) * 2.f * kPi;
             float a1 = (static_cast<float>(i + 1) / segments) * 2.f * kPi;
-            mesh.triangle(center, center + Vec3(std::cos(a0), std::sin(a0), 0.f) * radius, center + Vec3(std::cos(a1), std::sin(a1), 0.f) * radius, color);
+            mesh.triangle(
+                center,
+                center + Vec3(std::cos(a0), std::sin(a0), 0.f) * radius,
+                center + Vec3(std::cos(a1), std::sin(a1), 0.f) * radius,
+                color);
         }
     };
     auto hand = [&](float cx, float cy, float angle, float length, Vec3 color)
     {
         Vec3 dir(std::cos(angle), std::sin(angle), 0.f);
         Vec3 side(-dir.y, dir.x, 0.f);
-        side = side * 0.012f;
+        side = side * (length * 0.08f);
         Vec3 base(cx, cy, 0.f);
         Vec3 tip = base + dir * length;
         mesh.triangle(base - side, tip, base + side, color);
     };
-    rect(-1.f, -1.f, 1.f, -0.22f, panel);
-    rect(-1.f, -0.22f, -0.86f, 0.55f, Vec3(0.08f, 0.09f, 0.1f));
-    rect(0.86f, -0.22f, 1.f, 0.55f, Vec3(0.08f, 0.09f, 0.1f));
-    Vec3 forward = state.orientation.rotate(Vec3(1.f, 0.f, 0.f));
-    Vec3 up = state.orientation.rotate(Vec3(0.f, 1.f, 0.f));
-    Vec3 right = state.orientation.rotate(Vec3(0.f, 0.f, 1.f));
-    float pitch = std::asin(clampf(forward.y, -1.f, 1.f));
-    float roll = std::atan2(right.y, up.y);
-    float shift = clampf(-pitch / 0.6f, -0.75f, 0.75f) * 0.12f;
-    const int segments = 20;
-    float cr = std::cos(roll);
-    float sr = std::sin(roll);
-    Vec3 origin(0.f, -0.58f, 0.f);
+    auto roundGauge = [&](float cx, float cy, float radius)
+    {
+        disc(cx, cy, radius, style.bezel);
+        disc(cx, cy, radius * 0.86f, style.face);
+    };
+    rect(-1.f, -1.f, 1.f, -0.05f, style.panel);
+    float shift = clampf(-reading.pitchRad / 0.6f, -0.8f, 0.8f) * 0.11f;
+    float cr = std::cos(reading.rollRad);
+    float sr = std::sin(reading.rollRad);
+    Vec3 horizonOrigin(0.f, -0.42f, 0.f);
+    const int segments = 24;
+    const float horizonR = 0.13f;
     for (int i = 0; i < segments; ++i)
     {
         float a0 = (static_cast<float>(i) / segments) * 2.f * kPi;
         float a1 = (static_cast<float>(i + 1) / segments) * 2.f * kPi;
-        float u0 = std::cos(a0) * 0.16f;
-        float r0 = std::sin(a0) * 0.16f;
-        float u1 = std::cos(a1) * 0.16f;
-        float r1 = std::sin(a1) * 0.16f;
+        float u0 = std::cos(a0) * horizonR;
+        float r0 = std::sin(a0) * horizonR;
+        float u1 = std::cos(a1) * horizonR;
+        float r1 = std::sin(a1) * horizonR;
         auto place = [&](float upLocal, float rightLocal) -> Vec3
         {
             float turnedUp = upLocal * cr - rightLocal * sr;
             float turnedRight = upLocal * sr + rightLocal * cr;
-            return origin + Vec3(turnedRight, turnedUp, 0.f);
+            return horizonOrigin + Vec3(turnedRight, turnedUp, 0.f);
         };
         float mid = (u0 + u1) * 0.5f;
-        mesh.triangle(origin, place(u1, r1), place(u0, r0), mid > shift ? Vec3(0.25f, 0.5f, 0.82f) : Vec3(0.55f, 0.34f, 0.16f));
+        mesh.triangle(
+            horizonOrigin,
+            place(u1, r1),
+            place(u0, r0),
+            mid > shift ? Vec3(0.25f, 0.48f, 0.78f) : Vec3(0.55f, 0.34f, 0.16f));
     }
-    float ias = state.indicatedMps * 1.943844f;
-    float alt = state.position.y * 3.28084f;
-    float dialsX[] = {-0.62f, -0.28f, 0.28f, 0.62f};
-    float angles[] = {
-        -2.2f + clampf(ias / 600.f, 0.f, 1.f) * 4.2f,
-        std::fmod(std::fabs(alt), 1000.f) / 1000.f * 2.f * kPi,
-        headingDegrees(state) * kPi / 180.f,
-        -1.2f + clampf((state.gLoad + 2.f) / 11.f, 0.f, 1.f) * 2.6f,
+    disc(0.f, -0.42f, 0.15f, style.bezel);
+    float topX[] = {-0.72f, -0.36f, 0.36f, 0.72f};
+    float topY = -0.42f;
+    float asiAngle = -2.3f + clampf(reading.iasKt / style.asiMaxKt, 0.f, 1.f) * 4.6f;
+    float hundredAngle = std::fmod(std::fabs(reading.altFt), 1000.f) / 1000.f * 2.f * kPi;
+    float thousandAngle = std::fmod(std::fabs(reading.altFt), 10000.f) / 10000.f * 2.f * kPi;
+    roundGauge(topX[0], topY, 0.13f);
+    hand(topX[0], topY, asiAngle, 0.10f, style.needle);
+    roundGauge(topX[1], topY, 0.13f);
+    hand(topX[1], topY, hundredAngle, 0.10f, style.needle);
+    hand(topX[1], topY, thousandAngle, 0.06f, style.mark);
+    roundGauge(topX[2], topY, 0.13f);
+    for (int tick = 0; tick < 12; ++tick)
+    {
+        float card = (static_cast<float>(tick) / 12.f) * 2.f * kPi - reading.headingRad;
+        hand(topX[2], topY, card, tick % 3 == 0 ? 0.09f : 0.05f, style.mark);
+    }
+    hand(topX[2], topY, 1.5708f, 0.04f, Vec3(0.85f, 0.15f, 0.1f));
+    roundGauge(topX[3], topY, 0.13f);
+    hand(topX[3], topY, reading.turnRad, 0.09f, style.needle);
+    float ballX = topX[3] + reading.slip * 0.08f;
+    disc(ballX, topY - 0.07f, 0.018f, Vec3(0.1f, 0.1f, 0.1f));
+    float lowX[] = {-0.72f, -0.36f, 0.f, 0.36f, 0.72f};
+    float lowY = -0.78f;
+    float lowAngles[] = {
+        reading.vsFrac * 1.4f,
+        -2.2f + reading.rpmFrac * 4.4f,
+        -1.2f + reading.gFrac * 2.6f,
+        -2.2f + reading.fuel * 4.4f,
+        -2.2f + reading.ammoFrac * 4.4f,
     };
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 5; ++i)
     {
-        disc(dialsX[i], -0.78f, 0.13f, bezel);
-        disc(dialsX[i], -0.78f, 0.11f, face);
-        hand(dialsX[i], -0.78f, angles[i], 0.09f, needle);
+        roundGauge(lowX[i], lowY, 0.10f);
+        hand(lowX[i], lowY, lowAngles[i], 0.07f, style.needle);
     }
-    float throttle = clampf(state.throttle, 0.f, 1.f);
-    rect(0.82f, -0.96f, 0.9f, -0.96f + throttle * 0.28f, Vec3(0.85f, 0.55f, 0.15f));
-    int ticks = ammoMax > 0 ? ammoMax / 20 : 0;
-    if (ticks > 10)
+    auto lamp = [&](float x, bool on, Vec3 hot)
     {
-        ticks = 10;
-    }
-    int left = ammoMax > 0 ? ammo / 20 : 0;
-    for (int i = 0; i < ticks; ++i)
-    {
-        float x = -0.2f + static_cast<float>(i) * 0.04f;
-        rect(x, -0.96f, x + 0.028f, -0.90f, i < left ? Vec3(0.3f, 0.85f, 0.35f) : Vec3(0.25f, 0.12f, 0.1f));
-    }
+        rect(x, -0.22f, x + 0.08f, -0.14f, on ? hot : hot * 0.25f);
+    };
+    lamp(-0.50f, reading.stall, Vec3(0.9f, 0.12f, 0.08f));
+    lamp(-0.36f, reading.overG, Vec3(0.95f, 0.7f, 0.1f));
+    lamp(-0.22f, reading.lowFuel, Vec3(0.95f, 0.7f, 0.1f));
+    lamp(-0.08f, reading.lowAmmo, Vec3(0.9f, 0.12f, 0.08f));
     return mesh;
 }
 

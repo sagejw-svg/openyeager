@@ -871,6 +871,7 @@ int runGame(const GameConfig& config)
             if (fight.won)
             {
                 line("BANDIT DOWN", 0.95f, 0.9f, 0.4f);
+                line("DEBRIEF  HP " + whole(fight.playerHp) + "  AMMO " + whole((float)fight.playerAmmo), 0.9f, 0.88f, 0.6f);
             }
             if (fight.lost)
             {

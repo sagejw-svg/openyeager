@@ -553,6 +553,70 @@ void testAppConfig()
     std::filesystem::remove_all(dir);
 }
 
+void testLiveGauges()
+{
+    yeager::FlightState slow = yeager::makeStartState(yeager::builtinArrow());
+    slow.indicatedMps = 40.f;
+    slow.position.y = 200.f;
+    slow.fuel = 0.9f;
+    yeager::FlightState fast = slow;
+    fast.indicatedMps = 180.f;
+    fast.position.y = 4000.f;
+    fast.velocity.y = 25.f;
+    fast.throttle = 0.9f;
+    fast.fuel = 0.1f;
+    fast.gLoad = 6.f;
+    yeager::Mesh ww2 = yeager::makeGaugeOverlay(yeager::Era::WorldWarII, slow, 200, 200);
+    yeager::Mesh moved = yeager::makeGaugeOverlay(yeager::Era::WorldWarII, fast, 20, 200);
+    yeager::Mesh jet = yeager::makeGaugeOverlay(yeager::Era::Vietnam, fast, 20, 200);
+    CHECK(ww2.vertices.size() > 200);
+    CHECK(moved.vertices.size() == ww2.vertices.size());
+    float motion = 0.f;
+    for (std::size_t i = 0; i < ww2.vertices.size(); ++i)
+    {
+        motion += std::fabs(ww2.vertices[i].px - moved.vertices[i].px);
+        motion += std::fabs(ww2.vertices[i].py - moved.vertices[i].py);
+    }
+    CHECK(motion > 1.f);
+    bool cream = false;
+    bool green = false;
+    for (const yeager::Vertex& vertex : ww2.vertices)
+    {
+        if (vertex.r > 0.75f && vertex.g > 0.7f && vertex.b > 0.45f && vertex.b < 0.8f)
+        {
+            cream = true;
+        }
+    }
+    for (const yeager::Vertex& vertex : jet.vertices)
+    {
+        if (vertex.g > 0.8f && vertex.r < 0.6f)
+        {
+            green = true;
+        }
+    }
+    CHECK(cream);
+    CHECK(green);
+    yeager::Mesh needles = yeager::makeCockpitNeedles(yeager::Era::Korea, fast, 20, 200);
+    CHECK(needles.vertices.size() > 40);
+}
+
+void testBanditEnergy()
+{
+    yeager::Skirmish fight;
+    fight.active = true;
+    fight.era = 0;
+    fight.playerCraft = yeager::builtinArrow();
+    fight.banditCraft = yeager::builtinArrow();
+    fight.player = yeager::makeStartState(fight.playerCraft);
+    fight.bandit = fight.player;
+    fight.bandit.position = fight.player.position + yeager::Vec3(900.f, 0.f, 0.f);
+    fight.bandit.velocity = yeager::Vec3(40.f, 0.f, 0.f);
+    fight.bandit.throttle = 0.2f;
+    float before = fight.bandit.throttle;
+    yeager::stepSkirmish(fight, yeager::PilotInput(), 0.05f, nullptr);
+    CHECK(fight.bandit.throttle > before);
+}
+
 void testMissionList()
 {
     yeager::ScenarioRecord storm;
@@ -616,6 +680,8 @@ int main()
     testAppConfig();
     testGamepadDefaults();
     testMissionList();
+    testLiveGauges();
+    testBanditEnergy();
     testSolidAircraft();
     testFont();
     if (g_failed != 0)
