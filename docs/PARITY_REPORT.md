@@ -27,14 +27,14 @@ this program.
 | Rudder turn | Heading changes (about 30 degrees in six seconds). Roll alone barely turns this model. |
 | Stall pull, throttle closed | Speed bleeds (about 150 m/s toward 50 m/s). The stall flag does not always set. |
 | Gun pass on the drill bandit | Ammo is spent and bandit hit points fall. A jet-era missile leaves the rail. |
-| Builder, World War II, three slots | One wingman, one extra foe, no missiles. |
+| Builder, World War II, three slots | One wingman, one extra foe, no missiles. Player is the P-51D, bandit the Fw 190A-8. |
 
 ## Feature table
 
-| Topic | 1991 game, from public notes | Open Yeager 0.5.0 | Gap |
+| Topic | 1991 game, from public notes | Open Yeager 0.5.1 | Gap |
 | --- | --- | --- | --- |
-| Flight model | Its own integrator, per-aircraft tables in the install | Sandbox forces. Weight, thrust, and G limit can come from `.FMD`/`.FME` | Feel is not matched. Numbers are a reading, not a proof |
-| Stall | Warns and departs | Speed can be bled. Stall flag is unreliable. Horn plays when the flag is set | Departure and the horn need a stall that actually trips |
+| Flight model | Its own integrator, per-aircraft tables in the install | Sandbox forces. With no install, the builder's six types differ by published public weight, stall, and top speed. `.FMD`/`.FME` still replace a historic mission | Feel is not matched. The six stand-ins are not the 1991 tables |
+| Stall | Warns and departs | An airborne flyable below its stall speed sets the flag, and the horn plays. The Arrow drill has no stall speed, so that flag can stay clear | Departure is still the same lift model |
 | Turn | Sustained rates differ by airplane | Rudder changes heading. A banked turn is weak | No per-type sustained turn rate |
 | Guns | Era ranges and ballistics | Hits on a 16 m sphere. WWII about 420 m, Korea about 750 m, Vietnam about 1200 m | Not ballistics. Ranges are sandbox choices |
 | Missiles | Era weapons with seekers | Korea and Vietnam: G fires up to two steering missiles | No counters, no lock tone from the original instruments |
@@ -50,7 +50,7 @@ this program.
 
 ## Largest gaps
 
-1. The flight model is still a sandbox. Banked turns barely change heading, and the stall flag often stays clear.
+1. The flight model is still a sandbox. Banked turns barely change heading. The six builder types differ by published figures, not by the 1991 integrator.
 2. Opponent class names and each mission's real win test are unread. One is a table in `YEAGER.EXE`. The other is x86 in the module.
 3. Formations, bombers, and ground targets are not identified in the parsed mission objects.
 4. Sound is our synth only. The DOS libraries hold driver code, not samples we will execute.

@@ -34,6 +34,9 @@ struct AircraftDef
     float wingsLevel;
     float gearHeightM;
     float gLimit;
+    // Indicated airspeed, meters per second, below which an airborne aircraft
+    // is stalled. Zero means the alpha stall is the only test.
+    float stallSpeedMps;
 };
 
 AircraftDef builtinArrow();

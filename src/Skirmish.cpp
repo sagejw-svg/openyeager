@@ -228,13 +228,24 @@ Skirmish makeCustomFight(const AircraftDef& player, int era, int enemies)
     skirmish.missilesLeft = era == 0 ? 0 : 2;
     skirmish.title = "Custom fight";
     skirmish.note = "Sandbox builder. Not a historic mission.";
+    const int playerIndex = era * 2;
+    const int banditIndex = era * 2 + 1;
+    if (player.name == "Arrow")
+    {
+        skirmish.playerCraft = sandboxFlyable(playerIndex);
+    }
+    skirmish.banditCraft = sandboxFlyable(banditIndex);
+    skirmish.playerName = skirmish.playerCraft.name;
+    skirmish.banditName = skirmish.banditCraft.name;
+    skirmish.playerStart = airborne(skirmish.playerCraft, Vec3(-200.f, 500.f, 0.f), 0.f, 150.f);
+    skirmish.banditStart = airborne(skirmish.banditCraft, Vec3(40.f, 515.f, 12.f), 180.f, 130.f);
     if (enemies >= 2)
     {
         FormationSlot wing;
         wing.friendly = true;
         wing.hp = 70.f;
         Vec3 spot = skirmish.playerStart.position + Vec3(-30.f, 0.f, -40.f);
-        wing.start = airborne(player, spot, 0.f, 140.f);
+        wing.start = airborne(skirmish.playerCraft, spot, 0.f, 140.f);
         wing.state = wing.start;
         skirmish.formation.push_back(wing);
     }
@@ -248,6 +259,7 @@ Skirmish makeCustomFight(const AircraftDef& player, int era, int enemies)
         extra.state = extra.start;
         skirmish.formation.push_back(extra);
     }
+    resetSkirmish(skirmish);
     return skirmish;
 }
 

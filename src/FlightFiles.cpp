@@ -100,6 +100,7 @@ AircraftDef sizeSandbox(const FlightCard& card)
     def.rollAuthority = 7.5f * rate;
     def.yawAuthority = 2.0f * rate;
     def.gLimit = static_cast<float>(card.gMax > 0 ? card.gMax : 7);
+    def.stallSpeedMps = stall;
     return def;
 }
 
@@ -129,6 +130,51 @@ const char* flyableDisplayName(int index)
         return "";
     }
     return kNames[index];
+}
+
+AircraftDef sandboxFlyable(int index)
+{
+    if (index < 0 || index > 5)
+    {
+        index = 0;
+    }
+    // Mass, stall, and top speed are rounded public figures for the type.
+    // Control rate is this program's choice so a lighter fighter rolls quicker.
+    struct Row
+    {
+        float massKg;
+        float stallMps;
+        float topMps;
+        int gMax;
+        int controlRate;
+        bool jet;
+    };
+    static const Row kRows[6] = {
+        {4200.f, 48.f, 185.f, 8, 20, false},
+        {4400.f, 50.f, 180.f, 8, 26, false},
+        {6800.f, 58.f, 265.f, 7, 18, true},
+        {5000.f, 55.f, 260.f, 8, 22, true},
+        {18000.f, 72.f, 300.f, 7, 14, true},
+        {8500.f, 78.f, 330.f, 8, 16, true},
+    };
+    const Row& row = kRows[index];
+    FlightCard card;
+    card.index = index;
+    card.basename = flyableBasename(index);
+    card.displayName = flyableDisplayName(index);
+    card.grossWeightLb = static_cast<int>(row.massKg / 0.45359237f);
+    card.stallSpeedFps = static_cast<int>(row.stallMps / 0.3048f);
+    card.maxSpeedFps = static_cast<int>(row.topMps / 0.3048f);
+    card.gMax = row.gMax;
+    card.gMin = -3;
+    card.controlRate = row.controlRate;
+    card.armamentCount = row.jet ? 12 : 8;
+    card.initialFuel = 100;
+    card.jet = row.jet;
+    card.note = "Published public figures, not the install and not the 1991 tables.";
+    AircraftDef def = sizeSandbox(card);
+    def.description = card.note;
+    return def;
 }
 
 Result<FlightCard> readFlightCard(

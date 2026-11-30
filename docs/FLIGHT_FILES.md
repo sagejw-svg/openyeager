@@ -71,4 +71,11 @@ uses, so a heavier or faster aircraft from the install actually flies
 differently. The G limit trims a pull that would exceed it. The derivation is
 in `readFlightCard`, and a card with a zero stall speed says so in its note.
 
-Without an install, none of this runs and the Arrow JSON is unchanged.
+Without an install, free flight and the range drill still use the Arrow. The
+mission-list builder (comma and period for the era, then B) uses six sandbox
+stand-ins: P-51D, Fw 190A-8, F-86E, MiG-15, F-4E, and MiG-21MF. Their weight,
+stall speed, and top speed are rounded published public figures, run through
+the same derivation as a flight card. They are not the 1991 tables. An
+airborne aircraft whose indicated speed is below that stall speed sets the
+stall flag, so the horn can sound. A real `.FMD` still replaces the player's
+numbers on a historic mission.

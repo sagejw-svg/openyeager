@@ -358,10 +358,27 @@ void testFormatsAndFight()
                     CHECK(card.value.displayName == std::string("P-51D Mustang"));
                     CHECK(card.value.sandbox.massKg > 3000.f);
                     CHECK(card.value.sandbox.gLimit == 8.f);
+                    CHECK(card.value.sandbox.stallSpeedMps > 40.f);
                 }
             }
         }
     }
+
+    yeager::AircraftDef mustang = yeager::sandboxFlyable(0);
+    yeager::AircraftDef phantom = yeager::sandboxFlyable(4);
+    CHECK(mustang.name == std::string("P-51D Mustang"));
+    CHECK(phantom.name == std::string("F-4E Phantom II"));
+    CHECK(phantom.massKg > mustang.massKg * 2.f);
+    CHECK(yeager::sandboxFlyable(1).rollAuthority > mustang.rollAuthority);
+    yeager::FlightState slow = yeager::makeStartState(mustang);
+    slow.position.y = 400.f;
+    slow.velocity = yeager::Vec3(30.f, 0.f, 0.f);
+    slow.onGround = false;
+    yeager::PilotInput hold;
+    hold.throttleAbsolute = true;
+    hold.throttle = 0.2f;
+    yeager::stepFlight(slow, mustang, hold, 0.05f, 0.f);
+    CHECK(slow.stalled);
 
     std::vector<std::uint8_t> catalog(164, 0);
     catalog[0] = 0;

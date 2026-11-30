@@ -156,10 +156,23 @@ PlaytestReport runPlaytest()
         }
     }
     out << "builder era=" << built.era << " wingmen=" << friends << " extraFoes=" << foes
-        << " missiles=" << built.missilesLeft << "\n";
+        << " missiles=" << built.missilesLeft << " player=" << built.playerName << " bandit=" << built.banditName
+        << "\n";
     if (built.era != 0 || friends < 1 || foes < 1 || built.missilesLeft != 0)
     {
         out << "FAIL custom fight shape\n";
+        report.ok = false;
+    }
+    if (built.playerName != "P-51D Mustang" || built.banditName != "Fw 190A-8" || built.playerCraft.stallSpeedMps < 40.f)
+    {
+        out << "FAIL custom fight did not use the World War II pair\n";
+        report.ok = false;
+    }
+    Skirmish jetPair = makeCustomFight(arrow, 2, 1);
+    if (jetPair.playerName != "F-4E Phantom II" || jetPair.banditName != "MiG-21MF" ||
+        jetPair.playerCraft.massKg < built.playerCraft.massKg * 2.f)
+    {
+        out << "FAIL Vietnam pair is not heavier than the Mustang\n";
         report.ok = false;
     }
 

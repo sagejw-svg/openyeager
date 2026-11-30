@@ -36,8 +36,9 @@ guessed:
   [POINTS.md](POINTS.md).
 
 Not done, and not claimed: the 1991 flight integrator, the class table inside
-`YEAGER.EXE`, the mission win bytecode, missiles, the other 49 missions as
-their own rules, decoded cockpit bitmaps, or sound.
+`YEAGER.EXE`, the mission win bytecode, the other missions as their own rules,
+or decoded cockpit bitmaps. Sandbox missiles, gauges, and synthesized sound
+are in. See the checklist.
 
 ## Parity checklist
 
@@ -68,6 +69,10 @@ their own rules, decoded cockpit bitmaps, or sound.
   explosion, stall horn, warning tone). F6/F7 volume, F8 mute. `.DRV` driver
   code in the libraries is documented and not executed. See
   [SOUND.md](SOUND.md) and [PARITY_REPORT.md](PARITY_REPORT.md).
+- [x] v0.5.1 The six flyable types have distinct sandbox models (weight, stall
+  speed, top speed, roll) from rounded published public figures. The
+  mission-list builder flies the era pair. An install's `.FMD` still replaces
+  those numbers on a historic mission. This is not the 1991 integrator.
 - [x] v0.4.0 Nose-camera round gauges are live: airspeed, two-hand altimeter,
   compass card, attitude, turn-and-slip, vertical speed, RPM from throttle,
   G, fuel, ammo, and warning lamps. Faces are original and era-styled.

@@ -82,7 +82,9 @@ void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInpu
 
     float cl = aircraft.clPerRad * state.alphaRad;
     float stall = std::max(aircraft.stallAlphaRad, 0.05f);
-    state.stalled = std::fabs(state.alphaRad) > stall;
+    bool slow = !state.onGround && aircraft.stallSpeedMps > 1.f && state.indicatedMps > 8.f &&
+                state.indicatedMps < aircraft.stallSpeedMps;
+    state.stalled = std::fabs(state.alphaRad) > stall || slow;
     if (state.stalled)
     {
         float sign = state.alphaRad >= 0.f ? 1.f : -1.f;

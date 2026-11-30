@@ -3,6 +3,7 @@
 
 #include "AppIcon.h"
 #include "AudioOut.h"
+#include "FlightFiles.h"
 #include "Playtest.h"
 #include "Input.h"
 #include "Install.h"
@@ -1087,7 +1088,9 @@ int runGame(const GameConfig& config)
         {
             line("MISSIONS", 0.95f, 0.92f, 0.62f);
             line("UP DOWN ENTER  M DRILL  [ ] FOES  , . ERA  B BUILD", 0.82f, 0.84f, 0.78f);
-            line(std::string("BUILD ERA ") + std::to_string(buildEra) + "  FOES " + std::to_string(buildFoes), 0.9f, 0.8f, 0.45f);
+            line(std::string("BUILD ") + flyableDisplayName(buildEra * 2) + " vs " + flyableDisplayName(buildEra * 2 + 1) +
+                     "  FOES " + std::to_string(buildFoes),
+                0.9f, 0.8f, 0.45f);
             const int count = static_cast<int>(missionList.size());
             int start = missionRow - 5;
             if (start < 0)

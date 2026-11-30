@@ -43,4 +43,9 @@ Result<FlightCard> readFlightCard(const std::vector<std::uint8_t>& fmd, const st
 const char* flyableBasename(int index);
 const char* flyableDisplayName(int index);
 
+// Six flyables with no install. Numbers are rounded published public figures
+// for those types, sized by the same sandbox derivation as a flight card.
+// They are not the 1991 integrator and not a reading of YEAGER.EXE.
+AircraftDef sandboxFlyable(int index);
+
 } // namespace yeager
