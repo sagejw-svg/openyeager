@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(open_yeager VERSION 0.5.1 LANGUAGES CXX)
+project(open_yeager VERSION 0.5.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -59,6 +59,7 @@ add_library(yeager_core STATIC
     src/UserPaths.cpp
     src/Audio.cpp
     src/Playtest.cpp
+    src/Campaign.cpp
 )
 target_include_directories(yeager_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 

@@ -71,4 +71,6 @@ shoots when its nose is on you inside 850 m. Shooting the bandit down wins.
 Being shot down loses. Press R to restart the same mission.
 
 That is a stand-in for the original win bytecode, which stays in the module
-and is not run.
+and is not run. After the fight a sandbox tally is shown: a win is 100 plus
+the hit points you have left, and a loss counts a loss. The running total is
+`campaign.txt` next to the log. It is not the 1991 campaign point table.

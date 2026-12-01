@@ -3,6 +3,7 @@
 
 #include "AppIcon.h"
 #include "AudioOut.h"
+#include "Campaign.h"
 #include "FlightFiles.h"
 #include "Playtest.h"
 #include "Input.h"
@@ -246,6 +247,11 @@ int runGame(const GameConfig& config)
     float prevPlayerHp = 100.f;
     int prevAmmo = 200;
     bool prevWon = false;
+    CampaignTally campaign;
+    std::string campaignError;
+    loadCampaign(userPaths().campaignFile, campaign, campaignError);
+    int lastScore = 0;
+    bool outcomeNoted = false;
     Skirmish fight;
     if (config.drill)
     {
@@ -911,6 +917,24 @@ int runGame(const GameConfig& config)
         prevPlayerHp = fight.playerHp;
         prevAmmo = fight.playerAmmo;
         prevWon = fight.won;
+        const bool finished = fight.active && (fight.won || (fight.lost && !fight.won));
+        if (finished && !outcomeNoted)
+        {
+            lastScore = noteOutcome(campaign, fight.won, fight.playerHp);
+            std::string saveError;
+            ensureDirectory(userPaths().directory, saveError);
+            saveCampaign(userPaths().campaignFile, campaign, saveError);
+            outcomeNoted = true;
+            if (log)
+            {
+                log << "Campaign points " << campaign.points << " wins " << campaign.wins << " losses "
+                    << campaign.losses << "\n";
+            }
+        }
+        if (!finished)
+        {
+            outcomeNoted = false;
+        }
         Mesh hiddenAircraft;
         frame.aircraft = playerDraw;
         if (!classic && cameraMode == 2)
@@ -1032,11 +1056,22 @@ int runGame(const GameConfig& config)
             if (fight.won)
             {
                 line("BANDIT DOWN", 0.95f, 0.9f, 0.4f);
-                line("DEBRIEF  HP " + whole(fight.playerHp) + "  AMMO " + whole((float)fight.playerAmmo), 0.9f, 0.88f, 0.6f);
+                line("DEBRIEF  HP " + whole(fight.playerHp) + "  AMMO " + whole((float)fight.playerAmmo) + "  SCORE " +
+                         std::to_string(lastScore),
+                    0.9f, 0.88f, 0.6f);
+                line("CAMPAIGN " + std::to_string(campaign.points) + "  W" + std::to_string(campaign.wins) + " L" +
+                         std::to_string(campaign.losses),
+                    0.9f, 0.88f, 0.6f);
             }
             if (fight.lost)
             {
                 line("YOU ARE DOWN", 0.95f, 0.3f, 0.22f);
+                if (!fight.won)
+                {
+                    line("CAMPAIGN " + std::to_string(campaign.points) + "  W" + std::to_string(campaign.wins) + " L" +
+                             std::to_string(campaign.losses),
+                        0.95f, 0.55f, 0.4f);
+                }
             }
         }
         else
@@ -1091,6 +1126,9 @@ int runGame(const GameConfig& config)
             line(std::string("BUILD ") + flyableDisplayName(buildEra * 2) + " vs " + flyableDisplayName(buildEra * 2 + 1) +
                      "  FOES " + std::to_string(buildFoes),
                 0.9f, 0.8f, 0.45f);
+            line("CAMPAIGN " + std::to_string(campaign.points) + "  W" + std::to_string(campaign.wins) + " L" +
+                     std::to_string(campaign.losses),
+                0.82f, 0.84f, 0.78f);
             const int count = static_cast<int>(missionList.size());
             int start = missionRow - 5;
             if (start < 0)

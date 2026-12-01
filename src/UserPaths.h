@@ -7,7 +7,7 @@
 namespace yeager
 {
 
-inline constexpr const char* kAppVersion = "0.5.1";
+inline constexpr const char* kAppVersion = "0.5.2";
 
 // Writable per-user files. On Windows this is %LOCALAPPDATA%\OpenYeager,
 // because an install under Program Files cannot be written by the player.
@@ -17,6 +17,7 @@ struct UserPaths
     std::filesystem::path configFile;
     std::filesystem::path logFile;
     std::filesystem::path stickFile;
+    std::filesystem::path campaignFile;
 };
 
 struct AppConfig

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Aircraft.h"
+#include "Campaign.h"
 #include "Audio.h"
 #include "Playtest.h"
 #include "FlightFiles.h"
@@ -547,6 +548,7 @@ void testAppConfig()
     CHECK(paths.configFile.filename() == "open-yeager.cfg");
     CHECK(paths.logFile.filename() == "open-yeager.log");
     CHECK(paths.stickFile.filename() == "stick.cfg");
+    CHECK(paths.campaignFile.filename() == "campaign.txt");
     CHECK(paths.directory.filename() == "OpenYeager" || paths.directory.filename() == "openyeager");
 
     const std::filesystem::path dir = std::filesystem::temp_directory_path() / "open-yeager-cfg-test";
@@ -565,6 +567,21 @@ void testAppConfig()
     CHECK(!loaded.invertPitchKeyboard);
     CHECK(loaded.invertPitchGamepad);
     CHECK(!loaded.invertPitchStick);
+
+    const std::filesystem::path scores = dir / "campaign.txt";
+    yeager::CampaignTally empty;
+    CHECK(yeager::loadCampaign(scores, empty, error));
+    CHECK(empty.wins == 0 && empty.points == 0);
+    CHECK(yeager::fightScore(true, 80.4f) == 180);
+    CHECK(yeager::fightScore(false, 10.f) == 0);
+    yeager::CampaignTally tally;
+    CHECK(yeager::noteOutcome(tally, true, 80.f) == 180);
+    CHECK(yeager::noteOutcome(tally, false, 0.f) == 0);
+    CHECK(tally.wins == 1 && tally.losses == 1 && tally.points == 180);
+    CHECK(yeager::saveCampaign(scores, tally, error));
+    yeager::CampaignTally again;
+    CHECK(yeager::loadCampaign(scores, again, error));
+    CHECK(again.wins == 1 && again.losses == 1 && again.points == 180);
 
     std::ofstream global(cfg, std::ios::binary | std::ios::trunc);
     global << "invert_pitch=1\n";

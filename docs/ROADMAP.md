@@ -50,8 +50,9 @@ are in. See the checklist.
   class ids are shown in the log; their names are still not read from
   `YEAGER.EXE`.
 - [ ] Opponent class names from `YEAGER.EXE` read as data, never executed.
-  Blocked until that table's layout is checked. The id is shown; the bandit
-  still uses the other flyable aircraft of the same era.
+  Public notes put that 46-entry table in the unpacked program image, as
+  3-byte records. This build does not unpack the executable and does not run
+  it. The id is shown; the bandit still uses the other flyable of the same era.
 - [x] v0.4.0 Dogfight steering uses energy: a slow or distant bandit adds
   power, and a fast bandit inside gun range unloads and rolls away. Gun range
   is shorter in World War II than in Korea or Vietnam. This is sandbox
@@ -69,6 +70,11 @@ are in. See the checklist.
   explosion, stall horn, warning tone). F6/F7 volume, F8 mute. `.DRV` driver
   code in the libraries is documented and not executed. See
   [SOUND.md](SOUND.md) and [PARITY_REPORT.md](PARITY_REPORT.md).
+- [x] v0.5.2 Sandbox campaign tally. A win adds 100 plus the hit points you have
+  left. A loss adds a loss and no points. The total is kept in `campaign.txt`
+  beside the log. This is not the 1991 point table. Fight replays are not
+  recorded yet.
+- [ ] Fight replays.
 - [x] v0.5.1 The six flyable types have distinct sandbox models (weight, stall
   speed, top speed, roll) from rounded published public figures. The
   mission-list builder flies the era pair. An install's `.FMD` still replaces

@@ -58,6 +58,7 @@ void printHelp()
         << "stick back = nose up. F2 sets each device on its own. Saved in open-yeager.cfg.\n"
         << "Mission list: [ ] enemy count, comma/period era, B starts that sandbox fight.\n"
         << "Era pairs: P-51D/Fw 190, F-86/MiG-15, F-4E/MiG-21. Published figures, not the 1991 tables.\n"
+        << "A finished fight adds a sandbox score: a win is 100 plus HP left. Saved in campaign.txt.\n"
         << "Xbox pad, no setup: left stick pitch/roll with stick back = nose up,\n"
         << "right trigger throttle up, left trigger throttle down, bumpers rudder,\n"
         << "A fire, Y camera, X cockpit era, View/Back help, Start pause, B reset.\n"

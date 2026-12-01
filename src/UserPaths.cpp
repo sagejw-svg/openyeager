@@ -74,6 +74,7 @@ UserPaths userPaths()
     paths.configFile = paths.directory / "open-yeager.cfg";
     paths.logFile = paths.directory / "open-yeager.log";
     paths.stickFile = paths.directory / "stick.cfg";
+    paths.campaignFile = paths.directory / "campaign.txt";
     return paths;
 }
 
