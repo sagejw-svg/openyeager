@@ -72,9 +72,10 @@ are in. See the checklist.
   [SOUND.md](SOUND.md) and [PARITY_REPORT.md](PARITY_REPORT.md).
 - [x] v0.5.2 Sandbox campaign tally. A win adds 100 plus the hit points you have
   left. A loss adds a loss and no points. The total is kept in `campaign.txt`
-  beside the log. This is not the 1991 point table. Fight replays are not
-  recorded yet.
-- [ ] Fight replays.
+  beside the log. This is not the 1991 point table.
+- [x] v0.5.3 F5 replays about the last minute and a half of the fight you are
+  in: your aircraft, the bandit, and up to two formation slots. F5 again
+  returns to live flight. R starts a fresh tape. This is not a 1991 replay file.
 - [x] v0.5.1 The six flyable types have distinct sandbox models (weight, stall
   speed, top speed, roll) from rounded published public figures. The
   mission-list builder flies the era pair. An install's `.FMD` still replaces

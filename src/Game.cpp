@@ -6,6 +6,7 @@
 #include "Campaign.h"
 #include "FlightFiles.h"
 #include "Playtest.h"
+#include "Replay.h"
 #include "Input.h"
 #include "Install.h"
 #include "Renderer.h"
@@ -252,6 +253,20 @@ int runGame(const GameConfig& config)
     loadCampaign(userPaths().campaignFile, campaign, campaignError);
     int lastScore = 0;
     bool outcomeNoted = false;
+    ReplayTape replayTape;
+    bool replaying = false;
+    float replayClock = 0.f;
+    float replayTime = 0.f;
+    FlightState replayPlayer;
+    FlightState replayBandit;
+    std::vector<FormationSlot> replayFormation;
+    auto forgetReplay = [&]()
+    {
+        replayTape.clear();
+        replaying = false;
+        replayClock = 0.f;
+        replayTime = 0.f;
+    };
     Skirmish fight;
     if (config.drill)
     {
@@ -451,6 +466,7 @@ int runGame(const GameConfig& config)
                             state = fight.player;
                             era = fight.era;
                             missionMenu = false;
+                            forgetReplay();
                             std::cout << "Historic mission: " << fight.title << "\n" << fight.note << "\n";
                             if (log)
                             {
@@ -470,6 +486,7 @@ int runGame(const GameConfig& config)
                     aircraft = freeCraft;
                     state = fight.player;
                     missionMenu = false;
+                    forgetReplay();
                 }
                 if (tapped(SDL_SCANCODE_LEFTBRACKET))
                 {
@@ -494,6 +511,7 @@ int runGame(const GameConfig& config)
                     state = fight.player;
                     era = fight.era;
                     missionMenu = false;
+                    forgetReplay();
                     std::cout << fight.note << " foes=" << buildFoes << " era=" << buildEra << "\n";
                 }
             }
@@ -505,6 +523,35 @@ int runGame(const GameConfig& config)
             if (!missionMenu && !stickMenu && tapped(SDL_SCANCODE_G))
             {
                 missilePulse = true;
+            }
+            if (!missionMenu && !stickMenu && tapped(SDL_SCANCODE_F5))
+            {
+                if (replaying)
+                {
+                    replaying = false;
+                    fight.player = replayPlayer;
+                    fight.bandit = replayBandit;
+                    fight.formation = replayFormation;
+                    state = fight.player;
+                    controllerToast = "Live flight";
+                    controllerToastLeft = 2.f;
+                }
+                else if (fight.active && replayTape.size() >= 2)
+                {
+                    replayPlayer = fight.player;
+                    replayBandit = fight.bandit;
+                    replayFormation = fight.formation;
+                    replaying = true;
+                    replayTime = replayTape.beginTime();
+                    paused = false;
+                    controllerToast = "Replay";
+                    controllerToastLeft = 2.f;
+                }
+                else
+                {
+                    controllerToast = "Fly a few seconds, then F5";
+                    controllerToastLeft = 2.f;
+                }
             }
             if (!missionMenu && !stickMenu && tapped(SDL_SCANCODE_I))
             {
@@ -700,6 +747,7 @@ int runGame(const GameConfig& config)
                 fight = makeRangeDrill(aircraft);
                 state = fight.player;
             }
+            forgetReplay();
             tracer = 0.f;
             cameraPose(state, cameraMode, eye, target, up);
         }
@@ -714,6 +762,7 @@ int runGame(const GameConfig& config)
             {
                 state = makeStartState(aircraft);
             }
+            forgetReplay();
             tracer = 0.f;
             cameraPose(state, cameraMode, eye, target, up);
         }
@@ -734,11 +783,68 @@ int runGame(const GameConfig& config)
         double shownDt = step;
         auto simulate = [&](float dt)
         {
+            if (replaying && fight.active)
+            {
+                replayTime += dt;
+                ReplayFrame shown;
+                if (!replayTape.at(replayTime, shown))
+                {
+                    replaying = false;
+                    fight.player = replayPlayer;
+                    fight.bandit = replayBandit;
+                    fight.formation = replayFormation;
+                    state = fight.player;
+                    controllerToast = "Replay ended";
+                    controllerToastLeft = 2.f;
+                }
+                else
+                {
+                    fight.player.position = shown.player.position;
+                    fight.player.orientation = shown.player.orientation;
+                    fight.bandit.position = shown.bandit.position;
+                    fight.bandit.orientation = shown.bandit.orientation;
+                    if (!fight.formation.empty())
+                    {
+                        fight.formation[0].state.position = shown.wing.position;
+                        fight.formation[0].state.orientation = shown.wing.orientation;
+                        fight.formation[0].alive = shown.wing.shown;
+                    }
+                    if (fight.formation.size() > 1)
+                    {
+                        fight.formation[1].state.position = shown.extra.position;
+                        fight.formation[1].state.orientation = shown.extra.orientation;
+                        fight.formation[1].alive = shown.extra.shown;
+                    }
+                    state = fight.player;
+                }
+                return;
+            }
             if (fight.active)
             {
                 stepSkirmish(fight, pilot, dt, classic ? nullptr : terrainHeight);
                 state = fight.player;
                 aircraft = fight.playerCraft;
+                replayClock += dt;
+                ReplayFrame shot;
+                shot.player.position = fight.player.position;
+                shot.player.orientation = fight.player.orientation;
+                shot.player.shown = true;
+                shot.bandit.position = fight.bandit.position;
+                shot.bandit.orientation = fight.bandit.orientation;
+                shot.bandit.shown = fight.banditHp > 0.f;
+                if (!fight.formation.empty())
+                {
+                    shot.wing.position = fight.formation[0].state.position;
+                    shot.wing.orientation = fight.formation[0].state.orientation;
+                    shot.wing.shown = fight.formation[0].alive && fight.formation[0].hp > 0.f;
+                }
+                if (fight.formation.size() > 1)
+                {
+                    shot.extra.position = fight.formation[1].state.position;
+                    shot.extra.orientation = fight.formation[1].state.orientation;
+                    shot.extra.shown = fight.formation[1].alive && fight.formation[1].hp > 0.f;
+                }
+                replayTape.capture(replayClock, shot);
             }
             else
             {
@@ -1048,6 +1154,10 @@ int runGame(const GameConfig& config)
         if (fight.active)
         {
             line(fight.title, 0.95f, 0.9f, 0.7f);
+            if (replaying)
+            {
+                line("REPLAY  F5 LIVE", 0.95f, 0.86f, 0.45f);
+            }
             line(
                 "YOU " + whole(fight.playerHp) + "   " + fight.banditName + " " + whole(fight.banditHp),
                 0.95f,
@@ -1169,7 +1279,7 @@ int runGame(const GameConfig& config)
         hint += fight.fromInstall ? "   C COCKPIT   T TIME   K CLEAN" : "   M DRILL   C COCKPIT   T TIME   K CLEAN";
         if (help)
         {
-            hint = "? OR H HELP  F2 STICK  ESC QUIT";
+            hint = "? OR H HELP  F2 STICK  F5 REPLAY  ESC QUIT";
         }
         HudLine bottom;
         bottom.text = hint;

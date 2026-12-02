@@ -74,3 +74,6 @@ That is a stand-in for the original win bytecode, which stays in the module
 and is not run. After the fight a sandbox tally is shown: a win is 100 plus
 the hit points you have left, and a loss counts a loss. The running total is
 `campaign.txt` next to the log. It is not the 1991 campaign point table.
+F5 plays back about the last minute and a half of the fight you are in.
+F5 again returns to the live aircraft. R clears that tape. It is not a
+1991 replay file.

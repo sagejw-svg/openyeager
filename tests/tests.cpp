@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Aircraft.h"
 #include "Campaign.h"
+#include "Replay.h"
 #include "Audio.h"
 #include "Playtest.h"
 #include "FlightFiles.h"
@@ -582,6 +583,32 @@ void testAppConfig()
     yeager::CampaignTally again;
     CHECK(yeager::loadCampaign(scores, again, error));
     CHECK(again.wins == 1 && again.losses == 1 && again.points == 180);
+
+    yeager::ReplayTape tape;
+    yeager::ReplayFrame first;
+    first.player.position = yeager::Vec3(0.f, 20.f, 0.f);
+    first.player.shown = true;
+    first.bandit.position = yeager::Vec3(80.f, 20.f, 0.f);
+    first.bandit.shown = true;
+    tape.capture(0.f, first);
+    tape.capture(0.05f, first);
+    CHECK(tape.size() == 1);
+    yeager::ReplayFrame second = first;
+    second.player.position = yeager::Vec3(40.f, 20.f, 0.f);
+    tape.capture(0.1f, second);
+    CHECK(tape.size() == 2);
+    yeager::ReplayFrame shown;
+    CHECK(tape.at(0.1f, shown));
+    CHECK(std::fabs(shown.player.position.x - 40.f) < 0.01f);
+    CHECK(!tape.at(1.f, shown));
+    for (int i = 0; i < yeager::ReplayTape::kMaxFrames + 5; ++i)
+    {
+        yeager::ReplayFrame extra = first;
+        extra.player.position = yeager::Vec3(static_cast<float>(i), 20.f, 0.f);
+        tape.capture(1.f + static_cast<float>(i) * 0.11f, extra);
+    }
+    CHECK(tape.size() == yeager::ReplayTape::kMaxFrames);
+    CHECK(tape.beginTime() > 0.f);
 
     std::ofstream global(cfg, std::ios::binary | std::ios::trunc);
     global << "invert_pitch=1\n";

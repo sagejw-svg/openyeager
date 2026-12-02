@@ -59,6 +59,7 @@ void printHelp()
         << "Mission list: [ ] enemy count, comma/period era, B starts that sandbox fight.\n"
         << "Era pairs: P-51D/Fw 190, F-86/MiG-15, F-4E/MiG-21. Published figures, not the 1991 tables.\n"
         << "A finished fight adds a sandbox score: a win is 100 plus HP left. Saved in campaign.txt.\n"
+        << "F5 replays the last minute and a half of the current fight. F5 again returns to live.\n"
         << "Xbox pad, no setup: left stick pitch/roll with stick back = nose up,\n"
         << "right trigger throttle up, left trigger throttle down, bumpers rudder,\n"
         << "A fire, Y camera, X cockpit era, View/Back help, Start pause, B reset.\n"
