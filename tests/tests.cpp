@@ -421,9 +421,69 @@ void testFormatsAndFight()
         if (!parsed.value.objects.empty())
         {
             CHECK(parsed.value.objects[0].hasPosition);
+            CHECK(parsed.value.objects[0].classId == -1);
             CHECK(std::fabs(parsed.value.objects[0].xMeters - 1000.f * 0.3048f) < 0.2f);
         }
     }
+
+    std::vector<std::uint8_t> withClass = mission;
+    withClass.pop_back();
+    withClass.pop_back();
+    const unsigned char extraObject[] = {0x08, 0x00, 0x00, 0xD0, 0x07, 0x00, 0xD0, 0x07, 0x00, 0x00, 0x00, 0x1A, 0x00,
+                                         0x00, 0x20, 0x1C, 0x00, 0x20, 0x1C, 0x00, 0x00, 0x00};
+    withClass.insert(withClass.end(), extraObject, extraObject + sizeof(extraObject));
+    withClass.push_back(0xFF);
+    withClass.push_back(0xFF);
+    yeager::Result<yeager::MissionModule> classed = yeager::readMissionModule(withClass, "SWEEP.S");
+    CHECK(classed.ok());
+    if (classed.ok())
+    {
+        CHECK(classed.value.objects.size() == 3);
+        CHECK(classed.value.objects[1].classId == 8);
+        CHECK(classed.value.objects[1].hasPosition);
+        CHECK(classed.value.objects[2].classId == -1);
+    }
+
+    yeager::MissionObject scenery;
+    scenery.classId = 26;
+    scenery.hasPosition = true;
+    scenery.xMeters = 900.f;
+    scenery.yMeters = 400.f;
+    scenery.zMeters = 0.f;
+    yeager::MissionObject wing;
+    wing.classId = 8;
+    wing.hasPosition = true;
+    wing.xMeters = 700.f;
+    wing.yMeters = 400.f;
+    wing.zMeters = 80.f;
+    yeager::MissionObject onBandit;
+    onBandit.classId = 9;
+    onBandit.hasPosition = true;
+    onBandit.xMeters = 620.f;
+    onBandit.yMeters = 400.f;
+    onBandit.zMeters = 60.f;
+    yeager::MissionObject third;
+    third.classId = 10;
+    third.hasPosition = true;
+    third.xMeters = 1100.f;
+    third.yMeters = 400.f;
+    third.zMeters = 0.f;
+    yeager::MissionObject fourth;
+    fourth.classId = 11;
+    fourth.hasPosition = true;
+    fourth.xMeters = 1400.f;
+    fourth.yMeters = 400.f;
+    fourth.zMeters = 0.f;
+    yeager::Skirmish formed = yeager::makeRangeDrill(yeager::builtinArrow());
+    int added = yeager::placeClassAircraft(
+        formed,
+        {scenery, wing, onBandit, third, fourth},
+        yeager::Vec3(-180.f, 480.f, 0.f),
+        yeager::Vec3(620.f, 520.f, 60.f));
+    CHECK(added == 2);
+    CHECK(formed.formation.size() == 2);
+    CHECK(!formed.formation[0].friendly);
+    CHECK(!formed.formation[1].friendly);
 
     yeager::Skirmish fight = yeager::makeRangeDrill(yeager::builtinArrow());
     fight.player.position = yeager::Vec3(0.f, 400.f, 0.f);

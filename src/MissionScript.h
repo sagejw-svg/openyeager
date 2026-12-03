@@ -20,6 +20,9 @@ struct MissionObject
     float zMeters;
     bool hasPosition;
     int hitPoints;
+    // Class-id openers 6–24 are aircraft prototypes in the public notes.
+    // -1 means this opener is not one of those ids. The name is still unread.
+    int classId;
 };
 
 struct MissionModule

@@ -4,6 +4,7 @@
 #include "FlightModel.h"
 #include "LibArchive.h"
 #include "Mesh.h"
+#include "MissionScript.h"
 #include "Scenario.h"
 
 #include <string>
@@ -137,6 +138,11 @@ Result<std::vector<ScenarioRecord>> loadScenarioRecords(const std::vector<LibArc
 Result<Skirmish> loadHistoricMission(const std::vector<LibArchive>& libraries, int catalogIndex);
 Result<Skirmish> loadHistoricSkirmish(const std::vector<LibArchive>& libraries);
 void resetSkirmish(Skirmish& skirmish);
+
+// Objects whose opener is a class id 6–24, with a position that is not the
+// player or the featured bandit, become extra hostiles. At most two are
+// placed. They use the bandit's flight model. Returns how many were added.
+int placeClassAircraft(Skirmish& skirmish, const std::vector<MissionObject>& objects, Vec3 playerAt, Vec3 banditAt);
 using GroundHeight = float (*)(float x, float z);
 
 void stepSkirmish(Skirmish& skirmish, const PilotInput& pilot, float dt, GroundHeight ground = nullptr);

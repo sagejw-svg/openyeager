@@ -60,8 +60,12 @@ are in. See the checklist.
 - [ ] Each mission's own win and lose test. The module's x86 trailer is not
   executed, and no second interpretation of that bytecode is invented here.
 - [x] v0.5.0 Sandbox wingman and one extra bandit from the mission-list builder
-  (`[` `]` foe count, comma/period era, B to start). Bombers and ground
-  targets are still props. Their types are not in the fields this build reads.
+  (`[` `]` foe count, comma/period era, B to start).
+- [x] v0.5.4 A historic mission places up to two extra hostiles whose object
+  opener is a class id from 6 to 24. Public notes call that range aircraft
+  prototypes. They fly the featured opponent's numbers, because the class
+  table that would name them is still unread. Scenery ids are not flown.
+  Bombers and ground targets are still not identified.
 - [x] v0.5.0 Korea and Vietnam: G fires up to two steering missiles. World War II
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows

@@ -386,6 +386,7 @@ Result<Skirmish> loadHistoricMission(const std::vector<LibArchive>& libraries, i
     Vec3 playerAt(-180.f, 480.f, 0.f);
     Vec3 banditAt(620.f, 520.f, 60.f);
     bool placed = false;
+    std::vector<MissionObject> missionObjects;
     Result<std::vector<std::uint8_t>> moduleBytes = findDecoded(libraries, mission.moduleName);
     if (moduleBytes.ok())
     {
@@ -397,6 +398,7 @@ Result<Skirmish> loadHistoricMission(const std::vector<LibArchive>& libraries, i
                 skirmish.blurb = module.value.briefing;
             }
             skirmish.note += " " + module.value.note;
+            missionObjects = module.value.objects;
             std::vector<Vec3> spots;
             for (const MissionObject& object : module.value.objects)
             {
@@ -455,6 +457,12 @@ Result<Skirmish> loadHistoricMission(const std::vector<LibArchive>& libraries, i
         heading += 360.f;
     }
     skirmish.banditStart = airborne(skirmish.banditCraft, banditAt, heading + 180.f, speed * 0.92f);
+    int placedAircraft = placeClassAircraft(skirmish, missionObjects, playerAt, banditAt);
+    if (placedAircraft > 0)
+    {
+        skirmish.note += " " + std::to_string(placedAircraft) + " more aircraft from class-id openers, using " +
+                         skirmish.banditName + " numbers.";
+    }
     skirmish.playerWire = wireFor(libraries, cards[static_cast<std::size_t>(playerIndex)].basename, 12.f);
     skirmish.banditWire = wireFor(libraries, cards[static_cast<std::size_t>(banditIndex)].basename, 12.f);
     resetSkirmish(skirmish);
@@ -536,6 +544,42 @@ void spawnExplosion(Skirmish& skirmish, Vec3 at)
         fire.size = 1.4f;
         skirmish.effects.push_back(fire);
     }
+}
+
+int placeClassAircraft(Skirmish& skirmish, const std::vector<MissionObject>& objects, Vec3 playerAt, Vec3 banditAt)
+{
+    int added = 0;
+    for (const MissionObject& object : objects)
+    {
+        if (object.classId < 6 || object.classId > 24 || !object.hasPosition)
+        {
+            continue;
+        }
+        Vec3 at(object.xMeters, object.yMeters > 20.f ? object.yMeters : 480.f, object.zMeters);
+        Vec3 fromPlayer(at.x - playerAt.x, 0.f, at.z - playerAt.z);
+        Vec3 fromBandit(at.x - banditAt.x, 0.f, at.z - banditAt.z);
+        if (length(fromPlayer) < 50.f || length(fromBandit) < 50.f)
+        {
+            continue;
+        }
+        if (added >= 2)
+        {
+            break;
+        }
+        FormationSlot extra;
+        extra.friendly = false;
+        extra.hp = 70.f;
+        float facing = std::atan2(playerAt.z - at.z, playerAt.x - at.x) * 180.f / kPi;
+        if (facing < 0.f)
+        {
+            facing += 360.f;
+        }
+        extra.start = airborne(skirmish.banditCraft, at, facing, 130.f);
+        extra.state = extra.start;
+        skirmish.formation.push_back(extra);
+        ++added;
+    }
+    return added;
 }
 
 void resetSkirmish(Skirmish& skirmish)

@@ -281,6 +281,7 @@ Result<MissionModule> readMissionModule(const std::vector<std::uint8_t>& body, c
         object.zMeters = 0.f;
         object.hasPosition = false;
         object.hitPoints = -1;
+        object.classId = (tag >= 6 && tag <= 24) ? static_cast<int>(tag) : -1;
         if (tag == 0x03)
         {
             object.label = cursor.cstr();

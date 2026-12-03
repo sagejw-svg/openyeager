@@ -57,6 +57,14 @@ in the layout notes, so the integer is `value >> 16`. This build treats that
 integer as feet. If the two spawn points are closer than 80 m or farther than
 12 km, the numbers are reported and the fight is placed 800 m apart instead.
 
+An object opener from 6 to 24 is an aircraft class id. Public notes call
+that range the aircraft prototypes in the class table. This build does not
+read that table, so it does not know the type's name. On a historic mission
+those objects, when they have a position that is not the player or the
+featured bandit, become up to two extra hostiles using the featured
+opponent's flight model. Scenery class ids are left as props. Bombers and
+ground targets are not identified.
+
 The trailer block begins with five `uint16` offsets into x86 code. That code
 is not executed. The briefing text is recovered only when the first export
 matches the copy pattern `mov si`, `mov cx`, `rep movsb`. The win check inside
