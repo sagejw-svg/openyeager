@@ -62,8 +62,12 @@ that range the aircraft prototypes in the class table. This build does not
 read that table, so it does not know the type's name. On a historic mission
 those objects, when they have a position that is not the player or the
 featured bandit, become up to two extra hostiles using the featured
-opponent's flight model. Scenery class ids are left as props. Bombers and
-ground targets are not identified.
+opponent's flight model.
+
+A ground position (tag 1) that also carries a hit-point byte, and is not one
+of those aircraft ids, becomes a stationary target. Up to three are placed.
+Guns hit them, and they have to be destroyed with the bandits. They do not
+fly. This build does not know whether one is a truck, a gun, or a bomber.
 
 The trailer block begins with five `uint16` offsets into x86 code. That code
 is not executed. The briefing text is recovered only when the first export

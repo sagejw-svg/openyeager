@@ -7,7 +7,7 @@
 namespace yeager
 {
 
-inline constexpr const char* kAppVersion = "0.5.4";
+inline constexpr const char* kAppVersion = "0.5.5";
 
 // Writable per-user files. On Windows this is %LOCALAPPDATA%\OpenYeager,
 // because an install under Program Files cannot be written by the player.

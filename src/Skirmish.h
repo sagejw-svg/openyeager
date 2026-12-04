@@ -55,6 +55,8 @@ struct FormationSlot
 {
     bool friendly;
     bool alive;
+    // Sits on the ground. It does not fly or shoot.
+    bool planted;
     FlightState state;
     FlightState start;
     float hp;
@@ -64,6 +66,7 @@ struct FormationSlot
     FormationSlot()
         : friendly(false)
         , alive(true)
+        , planted(false)
         , hp(80.f)
         , gun(0.f)
         , ammo(160)
@@ -143,6 +146,11 @@ void resetSkirmish(Skirmish& skirmish);
 // player or the featured bandit, become extra hostiles. At most two are
 // placed. They use the bandit's flight model. Returns how many were added.
 int placeClassAircraft(Skirmish& skirmish, const std::vector<MissionObject>& objects, Vec3 playerAt, Vec3 banditAt);
+
+// A ground position (tag 1) that carries a hit-point byte, and is not an
+// aircraft class id, becomes a stationary target. At most three. They are
+// not identified as trucks, guns, or bombers.
+int placeGroundTargets(Skirmish& skirmish, const std::vector<MissionObject>& objects, Vec3 playerAt, Vec3 banditAt);
 using GroundHeight = float (*)(float x, float z);
 
 void stepSkirmish(Skirmish& skirmish, const PilotInput& pilot, float dt, GroundHeight ground = nullptr);

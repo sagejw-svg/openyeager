@@ -31,7 +31,7 @@ this program.
 
 ## Feature table
 
-| Topic | 1991 game, from public notes | Open Yeager 0.5.4 | Gap |
+| Topic | 1991 game, from public notes | Open Yeager 0.5.5 | Gap |
 | --- | --- | --- | --- |
 | Flight model | Its own integrator, per-aircraft tables in the install | Sandbox forces. With no install, the builder's six types differ by published public weight, stall, and top speed. `.FMD`/`.FME` still replace a historic mission | Feel is not matched. The six stand-ins are not the 1991 tables |
 | Stall | Warns and departs | An airborne flyable below its stall speed sets the flag, and the horn plays. The Arrow drill has no stall speed, so that flag can stay clear | Departure is still the same lift model |
@@ -40,7 +40,7 @@ this program.
 | Missiles | Era weapons with seekers | Korea and Vietnam: G fires up to two steering missiles | No counters, no lock tone from the original instruments |
 | AI | Mission AI, energy, formations | One bandit adds power when slow or far, and unloads inside gun range | Not the mission AI |
 | Wingmen and extra foes | Missions field them | Builder `[` `]` and B can add one wingman and one extra foe. A historic mission also places up to two hostiles whose opener is class id 6–24, using the featured opponent's numbers | Those extras are not named from the class table. Bombers and ground targets are still props |
-| Bombers and ground targets | Present in many missions | Props only | Object type is not in the fields we parse |
+| Bombers and ground targets | Present in many missions | Up to three stationary targets from a ground position plus a hit-point byte. Guns hit them | Not named as trucks, guns, or bombers. Aircraft class ids still fly |
 | HUD | Period text and lamps | Text tape plus live lamps for stall, G, fuel, ammo | Not the original layout |
 | Cockpit | Bitmap panels per era | Original round gauges: airspeed, two-hand altimeter, compass card, attitude, turn-and-slip, vertical speed, RPM, G, fuel, ammo. L hides them | Not the 1991 bitmaps |
 | Missions | About fifty, own win tests | List of `scenario.bin`. Win is "hostiles destroyed" | Win bytecode is x86 and is not run |

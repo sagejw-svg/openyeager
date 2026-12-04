@@ -463,6 +463,12 @@ Result<Skirmish> loadHistoricMission(const std::vector<LibArchive>& libraries, i
         skirmish.note += " " + std::to_string(placedAircraft) + " more aircraft from class-id openers, using " +
                          skirmish.banditName + " numbers.";
     }
+    int placedGround = placeGroundTargets(skirmish, missionObjects, playerAt, banditAt);
+    if (placedGround > 0)
+    {
+        skirmish.note += " " + std::to_string(placedGround) +
+                         " ground targets. They stay put. Their real types are not identified.";
+    }
     skirmish.playerWire = wireFor(libraries, cards[static_cast<std::size_t>(playerIndex)].basename, 12.f);
     skirmish.banditWire = wireFor(libraries, cards[static_cast<std::size_t>(banditIndex)].basename, 12.f);
     resetSkirmish(skirmish);
@@ -582,6 +588,44 @@ int placeClassAircraft(Skirmish& skirmish, const std::vector<MissionObject>& obj
     return added;
 }
 
+int placeGroundTargets(Skirmish& skirmish, const std::vector<MissionObject>& objects, Vec3 playerAt, Vec3 banditAt)
+{
+    int added = 0;
+    for (const MissionObject& object : objects)
+    {
+        if (object.posKind != 1 || !object.hasPosition || object.hitPoints < 0)
+        {
+            continue;
+        }
+        if (object.classId >= 6 && object.classId <= 24)
+        {
+            continue;
+        }
+        Vec3 at(object.xMeters, 2.f, object.zMeters);
+        Vec3 fromPlayer(at.x - playerAt.x, 0.f, at.z - playerAt.z);
+        Vec3 fromBandit(at.x - banditAt.x, 0.f, at.z - banditAt.z);
+        if (length(fromPlayer) < 50.f || length(fromBandit) < 50.f)
+        {
+            continue;
+        }
+        if (added >= 3)
+        {
+            break;
+        }
+        FormationSlot pad;
+        pad.friendly = false;
+        pad.planted = true;
+        pad.hp = 40.f;
+        pad.ammo = 0;
+        pad.start.position = at;
+        pad.start.orientation = Quat::identity();
+        pad.state = pad.start;
+        skirmish.formation.push_back(pad);
+        ++added;
+    }
+    return added;
+}
+
 void resetSkirmish(Skirmish& skirmish)
 {
     skirmish.player = skirmish.playerStart;
@@ -601,7 +645,7 @@ void resetSkirmish(Skirmish& skirmish)
     for (FormationSlot& slot : skirmish.formation)
     {
         slot.state = slot.start;
-        slot.hp = slot.friendly ? 70.f : 70.f;
+        slot.hp = slot.planted ? 40.f : 70.f;
         slot.alive = true;
         slot.gun = 0.f;
         slot.ammo = 160;
@@ -788,7 +832,7 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, Groun
             float groundY = ground ? ground(slot.state.position.x, slot.state.position.z) : 0.f;
             stepFlight(slot.state, craftWithDamage(skirmish.playerCraft, slot.hp), steer, dt, groundY);
         }
-        else
+        else if (!slot.planted)
         {
             PilotInput steer = pursue(slot.state, skirmish.player, dt, skirmish.era);
             float groundY = ground ? ground(slot.state.position.x, slot.state.position.z) : 0.f;

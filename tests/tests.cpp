@@ -485,6 +485,58 @@ void testFormatsAndFight()
     CHECK(!formed.formation[0].friendly);
     CHECK(!formed.formation[1].friendly);
 
+    yeager::MissionObject truck;
+    truck.posKind = 1;
+    truck.hasPosition = true;
+    truck.hitPoints = 12;
+    truck.classId = -1;
+    truck.xMeters = 400.f;
+    truck.yMeters = 0.f;
+    truck.zMeters = 30.f;
+    yeager::MissionObject flyer;
+    flyer.posKind = 1;
+    flyer.hasPosition = true;
+    flyer.hitPoints = 20;
+    flyer.classId = 8;
+    flyer.xMeters = 500.f;
+    flyer.zMeters = 0.f;
+    yeager::MissionObject bare;
+    bare.posKind = 1;
+    bare.hasPosition = true;
+    bare.hitPoints = -1;
+    bare.classId = -1;
+    bare.xMeters = 550.f;
+    bare.zMeters = 0.f;
+    yeager::Skirmish pads = yeager::makeRangeDrill(yeager::builtinArrow());
+    int grounds = yeager::placeGroundTargets(
+        pads, {truck, flyer, bare}, yeager::Vec3(-180.f, 480.f, 0.f), yeager::Vec3(620.f, 520.f, 60.f));
+    CHECK(grounds == 1);
+    CHECK(pads.formation.size() == 1);
+    CHECK(pads.formation[0].planted);
+    yeager::Vec3 stayed = pads.formation[0].state.position;
+    yeager::PilotInput coast;
+    coast.throttleAbsolute = true;
+    coast.throttle = 0.4f;
+    yeager::stepSkirmish(pads, coast, 0.2f);
+    CHECK(std::fabs(pads.formation[0].state.position.x - stayed.x) < 0.01f);
+    CHECK(std::fabs(pads.formation[0].state.position.z - stayed.z) < 0.01f);
+
+    yeager::Skirmish gunnery = yeager::makeRangeDrill(yeager::builtinArrow());
+    yeager::FormationSlot pad;
+    pad.planted = true;
+    pad.hp = 40.f;
+    pad.alive = true;
+    pad.state.position = gunnery.player.position + yeager::Vec3(20.f, 0.f, 0.f);
+    pad.start = pad.state;
+    gunnery.formation.push_back(pad);
+    float padHp = gunnery.formation[0].hp;
+    yeager::PilotInput blast;
+    blast.fire = true;
+    blast.throttleAbsolute = true;
+    blast.throttle = 0.4f;
+    yeager::stepSkirmish(gunnery, blast, 0.02f);
+    CHECK(gunnery.formation[0].hp < padHp);
+
     yeager::Skirmish fight = yeager::makeRangeDrill(yeager::builtinArrow());
     fight.player.position = yeager::Vec3(0.f, 400.f, 0.f);
     fight.player.orientation = yeager::Quat::identity();

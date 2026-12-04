@@ -65,7 +65,10 @@ are in. See the checklist.
   opener is a class id from 6 to 24. Public notes call that range aircraft
   prototypes. They fly the featured opponent's numbers, because the class
   table that would name them is still unread. Scenery ids are not flown.
-  Bombers and ground targets are still not identified.
+- [x] v0.5.5 A historic mission places up to three stationary targets when an
+  object has a ground position and a hit-point byte, and is not an aircraft
+  class id. Guns hit them, and they count toward the win. They do not fly.
+  Their real types (truck, gun, bomber) are not identified.
 - [x] v0.5.0 Korea and Vietnam: G fires up to two steering missiles. World War II
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
