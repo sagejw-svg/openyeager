@@ -136,7 +136,8 @@ struct Skirmish
 };
 
 Skirmish makeRangeDrill(const AircraftDef& player);
-Skirmish makeCustomFight(const AircraftDef& player, int era, int enemies);
+// pilotSlot 0 flies the first aircraft of the era. 1 flies the other one.
+Skirmish makeCustomFight(const AircraftDef& player, int era, int enemies, int pilotSlot = 0);
 Result<std::vector<ScenarioRecord>> loadScenarioRecords(const std::vector<LibArchive>& libraries);
 Result<Skirmish> loadHistoricMission(const std::vector<LibArchive>& libraries, int catalogIndex);
 Result<Skirmish> loadHistoricSkirmish(const std::vector<LibArchive>& libraries);

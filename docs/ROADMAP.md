@@ -61,6 +61,10 @@ are in. See the checklist.
   executed, and no second interpretation of that bytecode is invented here.
 - [x] v0.5.0 Sandbox wingman and one extra bandit from the mission-list builder
   (`[` `]` foe count, comma/period era, B to start).
+- [x] v0.5.6 N swaps which airplane of the era you fly. World War II is the
+  Mustang or the Fw 190, Korea the Sabre or the MiG-15, Vietnam the Phantom
+  or the MiG-21. The other one is the bandit. With no mission list, N, comma,
+  period, `[` `]`, and B do the same from free flight.
 - [x] v0.5.4 A historic mission places up to two extra hostiles whose object
   opener is a class id from 6 to 24. Public notes call that range aircraft
   prototypes. They fly the featured opponent's numbers, because the class

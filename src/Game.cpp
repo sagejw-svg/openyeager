@@ -244,6 +244,7 @@ int runGame(const GameConfig& config)
     int missionRow = 0;
     int buildEra = 0;
     int buildFoes = 1;
+    int buildPilot = 0;
     bool missilePulse = false;
     float prevPlayerHp = 100.f;
     int prevAmmo = 200;
@@ -504,15 +505,64 @@ int runGame(const GameConfig& config)
                 {
                     buildEra = (buildEra + 1) % 3;
                 }
+                if (tapped(SDL_SCANCODE_N))
+                {
+                    buildPilot = 1 - buildPilot;
+                }
                 if (tapped(SDL_SCANCODE_B))
                 {
-                    fight = makeCustomFight(freeCraft, buildEra, buildFoes);
+                    fight = makeCustomFight(freeCraft, buildEra, buildFoes, buildPilot);
                     aircraft = freeCraft;
                     state = fight.player;
                     era = fight.era;
                     missionMenu = false;
                     forgetReplay();
-                    std::cout << fight.note << " foes=" << buildFoes << " era=" << buildEra << "\n";
+                    std::cout << fight.note << " foes=" << buildFoes << " era=" << buildEra
+                              << " you=" << fight.playerName << "\n";
+                }
+            }
+            else if (missionList.empty() && !stickMenu)
+            {
+                const bool nextPlane = tapped(SDL_SCANCODE_N);
+                const bool eraBack = tapped(SDL_SCANCODE_COMMA);
+                const bool eraForward = tapped(SDL_SCANCODE_PERIOD);
+                const bool fewer = tapped(SDL_SCANCODE_LEFTBRACKET);
+                const bool more = tapped(SDL_SCANCODE_RIGHTBRACKET);
+                if (nextPlane || eraBack || eraForward || fewer || more)
+                {
+                    if (nextPlane)
+                    {
+                        buildPilot = 1 - buildPilot;
+                    }
+                    if (eraBack)
+                    {
+                        buildEra = (buildEra + 2) % 3;
+                    }
+                    if (eraForward)
+                    {
+                        buildEra = (buildEra + 1) % 3;
+                    }
+                    if (fewer)
+                    {
+                        buildFoes = buildFoes <= 1 ? 3 : buildFoes - 1;
+                    }
+                    if (more)
+                    {
+                        buildFoes = buildFoes >= 3 ? 1 : buildFoes + 1;
+                    }
+                    controllerToast = std::string(flyableDisplayName(buildEra * 2 + buildPilot)) + " vs " +
+                                      flyableDisplayName(buildEra * 2 + (1 - buildPilot));
+                    controllerToastLeft = 2.5f;
+                }
+                if (tapped(SDL_SCANCODE_B))
+                {
+                    fight = makeCustomFight(freeCraft, buildEra, buildFoes, buildPilot);
+                    aircraft = fight.playerCraft;
+                    state = fight.player;
+                    era = fight.era;
+                    forgetReplay();
+                    std::cout << fight.note << " foes=" << buildFoes << " era=" << buildEra
+                              << " you=" << fight.playerName << "\n";
                 }
             }
             else if (!missionList.empty() && !stickMenu && tapped(SDL_SCANCODE_F3))
@@ -1232,9 +1282,9 @@ int runGame(const GameConfig& config)
         if (missionMenu)
         {
             line("MISSIONS", 0.95f, 0.92f, 0.62f);
-            line("UP DOWN ENTER  M DRILL  [ ] FOES  , . ERA  B BUILD", 0.82f, 0.84f, 0.78f);
-            line(std::string("BUILD ") + flyableDisplayName(buildEra * 2) + " vs " + flyableDisplayName(buildEra * 2 + 1) +
-                     "  FOES " + std::to_string(buildFoes),
+            line("UP DOWN ENTER  M DRILL  [ ] FOES  , . ERA  N PLANE  B BUILD", 0.82f, 0.84f, 0.78f);
+            line(std::string("BUILD ") + flyableDisplayName(buildEra * 2 + buildPilot) + " vs " +
+                     flyableDisplayName(buildEra * 2 + (1 - buildPilot)) + "  FOES " + std::to_string(buildFoes),
                 0.9f, 0.8f, 0.45f);
             line("CAMPAIGN " + std::to_string(campaign.points) + "  W" + std::to_string(campaign.wins) + " L" +
                      std::to_string(campaign.losses),

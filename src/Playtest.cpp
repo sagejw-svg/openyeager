@@ -175,6 +175,12 @@ PlaytestReport runPlaytest()
         out << "FAIL Vietnam pair is not heavier than the Mustang\n";
         report.ok = false;
     }
+    Skirmish swapped = makeCustomFight(arrow, 0, 1, 1);
+    if (swapped.playerName != "Fw 190A-8" || swapped.banditName != "P-51D Mustang")
+    {
+        out << "FAIL plane swap did not put you in the Fw 190\n";
+        report.ok = false;
+    }
 
     out << (report.ok ? "PLAYTEST OK\n" : "PLAYTEST FAILED\n");
     report.text = out.str();

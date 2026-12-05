@@ -31,7 +31,7 @@ this program.
 
 ## Feature table
 
-| Topic | 1991 game, from public notes | Open Yeager 0.5.5 | Gap |
+| Topic | 1991 game, from public notes | Open Yeager 0.5.6 | Gap |
 | --- | --- | --- | --- |
 | Flight model | Its own integrator, per-aircraft tables in the install | Sandbox forces. With no install, the builder's six types differ by published public weight, stall, and top speed. `.FMD`/`.FME` still replace a historic mission | Feel is not matched. The six stand-ins are not the 1991 tables |
 | Stall | Warns and departs | An airborne flyable below its stall speed sets the flag, and the horn plays. The Arrow drill has no stall speed, so that flag can stay clear | Departure is still the same lift model |
@@ -46,7 +46,7 @@ this program.
 | Missions | About fifty, own win tests | List of `scenario.bin`. Win is "hostiles destroyed" | Win bytecode is x86 and is not run |
 | Opponent names | Class table in `YEAGER.EXE` | Class id in the log. Bandit uses the other flyable type of the era | Table is not parsed. The exe is not run |
 | Sound | `.DRV` code synthesizes tones. `.SNG` is music | Original prop or jet synth, wind, guns, hits, explosion, stall horn, warning tone. F6/F7/F8 | Library drivers are not executed, so the user's original sounds are not played |
-| Builder | In the original, a mission builder | Sandbox era and foe count from the mission list | Not the original builder |
+| Builder | In the original, a mission builder | Era, foe count, and which plane of the pair you fly (N) | Not the original builder |
 | Campaign | A point table and saved progress | A win adds 100 plus HP left. The total is in `campaign.txt` | Not the 1991 table |
 | Replay | Recorded flights | F5 plays the last minute and a half of this fight, then F5 returns to live | Not a 1991 film, and it is not saved to disk |
 

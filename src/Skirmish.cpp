@@ -205,7 +205,7 @@ Skirmish makeRangeDrill(const AircraftDef& player)
     return skirmish;
 }
 
-Skirmish makeCustomFight(const AircraftDef& player, int era, int enemies)
+Skirmish makeCustomFight(const AircraftDef& player, int era, int enemies, int pilotSlot)
 {
     Skirmish skirmish = makeRangeDrill(player);
     if (era < 0)
@@ -228,8 +228,9 @@ Skirmish makeCustomFight(const AircraftDef& player, int era, int enemies)
     skirmish.missilesLeft = era == 0 ? 0 : 2;
     skirmish.title = "Custom fight";
     skirmish.note = "Sandbox builder. Not a historic mission.";
-    const int playerIndex = era * 2;
-    const int banditIndex = era * 2 + 1;
+    const int slot = pilotSlot == 0 ? 0 : 1;
+    const int playerIndex = era * 2 + slot;
+    const int banditIndex = era * 2 + (1 - slot);
     if (player.name == "Arrow")
     {
         skirmish.playerCraft = sandboxFlyable(playerIndex);
