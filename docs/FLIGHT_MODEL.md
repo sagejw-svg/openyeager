@@ -43,9 +43,11 @@ run away. That cap is a safety rail, not a performance number from the game.
 Control accelerations scale with dynamic pressure, with a floor so the stick
 still does something at low speed. Each axis has a damping term. Pitch also
 springs toward `alpha_trim_deg`, which is what holds the hands-off attitude.
-Yaw springs toward zero sideslip. Dihedral rolls against sideslip. While the
-aircraft is upright, a mild wings-level spring keeps the sandbox from wandering
-into a spiral. A real spiral mode is later work.
+Yaw springs toward zero sideslip. Dihedral rolls against sideslip. The roll
+stick sets a bank angle, about 70 degrees at full deflection, and the tilted
+lift turns the flight path. Centered, the wings roll back to level. It is
+still not a per-type sustained turn rate from the 1991 tables, and it is not
+an aileron-rate model.
 
 The ground is the plane `y = 0`. The origin is held at `gear_height_m`,
 downward speed is cancelled, and rolling resistance slows the horizontal

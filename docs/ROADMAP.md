@@ -87,6 +87,9 @@ are in. See the checklist.
 - [x] v0.5.3 F5 replays about the last minute and a half of the fight you are
   in: your aircraft, the bandit, and up to two formation slots. F5 again
   returns to live flight. R starts a fresh tape. This is not a 1991 replay file.
+- [x] v0.5.7 The roll stick holds a bank, up to about 70 degrees, and the tilted
+  lift turns the flight path. Centered, the wings return to level. This is
+  not an aileron-rate model and not a per-type turn rate from the 1991 tables.
 - [x] v0.5.1 The six flyable types have distinct sandbox models (weight, stall
   speed, top speed, roll) from rounded published public figures. The
   mission-list builder flies the era pair. An install's `.FMD` still replaces

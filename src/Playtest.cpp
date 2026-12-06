@@ -87,6 +87,30 @@ PlaytestReport runPlaytest()
         report.ok = false;
     }
 
+    FlightState banked = level;
+    float bankStart = headingDegrees(banked);
+    PilotInput rollOnly;
+    rollOnly.roll = 1.f;
+    rollOnly.pitch = 0.25f;
+    rollOnly.throttleAbsolute = true;
+    rollOnly.throttle = 0.55f;
+    for (int i = 0; i < 480; ++i)
+    {
+        stepFlight(banked, arrow, rollOnly, dt, 0.f);
+    }
+    row(out, "bank", banked);
+    float bankEnd = headingDegrees(banked);
+    float bankDelta = std::fabs(bankEnd - bankStart);
+    if (bankDelta > 180.f)
+    {
+        bankDelta = 360.f - bankDelta;
+    }
+    if (bankDelta < 20.f)
+    {
+        out << "FAIL banked turn did not change heading\n";
+        report.ok = false;
+    }
+
     FlightState stall = level;
     stall.velocity = Vec3(55.f, 8.f, 0.f);
     stall.throttle = 0.05f;

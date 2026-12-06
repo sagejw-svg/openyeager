@@ -50,7 +50,7 @@ void printHelp()
         << "--classic starts on the flat field. --hour is 0..24. --camera 2 is the nose.\n"
         << "--fire holds the trigger for a screenshot.\n"
         << "The log and stick.cfg are written under " << yeager::pathToUtf8(paths.directory) << ".\n\n"
-        << "Keyboard: S/Down stick back, W/Up stick forward, A/D roll, Q/E rudder,\n"
+        << "Keyboard: S/Down stick back, W/Up stick forward, A/D bank, Q/E rudder,\n"
         << "Z/X throttle, Space guns, C camera, L classic look, T time of day,\n"
         << "K clean HUD, V cockpit era, P pause, R reset, M drill, F2 stick, H or ? help.\n"
         << "Sound: F6/F7 master volume, F8 mute. G launches a missile in Korea or Vietnam.\n"

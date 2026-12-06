@@ -135,16 +135,16 @@ void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInpu
     // Right-handed body rates. +X rolls right wing down, +Y yaws nose left, +Z pitches nose up.
     // Rudder input is negated so +yaw still means nose right. See docs/FLIGHT_MODEL.md.
     float qFactor = clampf(dynamic / 6000.f, 0.2f, 1.6f);
-    float rollAccel = input.roll * aircraft.rollAuthority * qFactor - aircraft.rollDamp * state.omega.x -
+    // The roll stick sets a bank, up to about 70 degrees, instead of rolling
+    // without limit. Centered, the wings return to level. Pitch and rudder
+    // stay rate commands.
+    float wantRightY = -clampf(input.roll, -1.f, 1.f) * 0.92f;
+    float rollAccel = aircraft.rollAuthority * qFactor * (right.y - wantRightY) - aircraft.rollDamp * state.omega.x -
                       aircraft.dihedral * state.betaRad;
     float yawAccel = -input.yaw * aircraft.yawAuthority * qFactor - aircraft.yawDamp * state.omega.y -
                      aircraft.yawStability * state.betaRad;
     float pitchAccel = input.pitch * aircraft.pitchAuthority * qFactor - aircraft.pitchDamp * state.omega.z -
                        aircraft.pitchStability * (state.alphaRad - aircraft.alphaTrimRad);
-    if (up.y > 0.25f)
-    {
-        rollAccel += aircraft.wingsLevel * right.y;
-    }
 
     state.omega.x = clampf(state.omega.x + rollAccel * dt, -kMaxRate, kMaxRate);
     state.omega.y = clampf(state.omega.y + yawAccel * dt, -kMaxRate, kMaxRate);
