@@ -135,10 +135,26 @@ void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInpu
     // Right-handed body rates. +X rolls right wing down, +Y yaws nose left, +Z pitches nose up.
     // Rudder input is negated so +yaw still means nose right. See docs/FLIGHT_MODEL.md.
     float qFactor = clampf(dynamic / 6000.f, 0.2f, 1.6f);
-    // The roll stick sets a bank, up to about 70 degrees, instead of rolling
-    // without limit. Centered, the wings return to level. Pitch and rudder
-    // stay rate commands.
-    float wantRightY = -clampf(input.roll, -1.f, 1.f) * 0.92f;
+    // The roll stick sets a bank instead of rolling without limit. A nimble
+    // fighter, with more roll authority, is allowed a steeper bank than a
+    // heavy jet. Centered, the wings return to level. Pitch and rudder stay
+    // rate commands. The Arrow's roll authority is 7.5, which keeps about 67
+    // degrees. This is not a 1991 turn-rate table.
+    float agility = aircraft.rollAuthority / 7.5f;
+    if (agility < 0.55f)
+    {
+        agility = 0.55f;
+    }
+    if (agility > 1.2f)
+    {
+        agility = 1.2f;
+    }
+    float bankLimit = 0.92f * agility;
+    if (bankLimit > 0.97f)
+    {
+        bankLimit = 0.97f;
+    }
+    float wantRightY = -clampf(input.roll, -1.f, 1.f) * bankLimit;
     float rollAccel = aircraft.rollAuthority * qFactor * (right.y - wantRightY) - aircraft.rollDamp * state.omega.x -
                       aircraft.dihedral * state.betaRad;
     float yawAccel = -input.yaw * aircraft.yawAuthority * qFactor - aircraft.yawDamp * state.omega.y -

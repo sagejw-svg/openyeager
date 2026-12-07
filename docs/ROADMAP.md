@@ -87,6 +87,9 @@ are in. See the checklist.
 - [x] v0.5.3 F5 replays about the last minute and a half of the fight you are
   in: your aircraft, the bandit, and up to two formation slots. F5 again
   returns to live flight. R starts a fresh tape. This is not a 1991 replay file.
+- [x] v0.5.8 Bank limit follows roll authority. A Mustang or Fw 190 can hold a
+  steeper bank than an F-4, and it changes heading more in the same pull.
+  The numbers are this program's stand-ins, not the 1991 turn-rate table.
 - [x] v0.5.7 The roll stick holds a bank, up to about 70 degrees, and the tilted
   lift turns the flight path. Centered, the wings return to level. This is
   not an aileron-rate model and not a per-type turn rate from the 1991 tables.

@@ -1,10 +1,10 @@
 ; Inno Setup script for Open Yeager.
-; The compiler is given /DMyAppVersion=0.5.7 from the release workflow.
+; The compiler is given /DMyAppVersion=0.5.8 from the release workflow.
 ; This script copies only the staged build. It never reads the DOS data folder
 ; the player selects; that path is written into their open-yeager.cfg.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.5.7"
+  #define MyAppVersion "0.5.8"
 #endif
 
 #define MyAppName "Open Yeager"

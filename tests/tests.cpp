@@ -372,6 +372,28 @@ void testFormatsAndFight()
     CHECK(phantom.name == std::string("F-4E Phantom II"));
     CHECK(phantom.massKg > mustang.massKg * 2.f);
     CHECK(yeager::sandboxFlyable(1).rollAuthority > mustang.rollAuthority);
+    auto turned = [](const yeager::AircraftDef& craft) {
+        yeager::FlightState state = yeager::makeStartState(craft);
+        float h0 = yeager::headingDegrees(state);
+        yeager::PilotInput roll;
+        roll.roll = 1.f;
+        roll.pitch = 0.25f;
+        roll.throttleAbsolute = true;
+        roll.throttle = 0.7f;
+        for (int i = 0; i < 480; ++i)
+        {
+            yeager::stepFlight(state, craft, roll, 1.f / 60.f, 0.f);
+        }
+        float delta = std::fabs(yeager::headingDegrees(state) - h0);
+        if (delta > 180.f)
+        {
+            delta = 360.f - delta;
+        }
+        return delta;
+    };
+    float mustangTurn = turned(mustang);
+    float phantomTurn = turned(phantom);
+    CHECK(mustangTurn > phantomTurn + 10.f);
     yeager::FlightState slow = yeager::makeStartState(mustang);
     slow.position.y = 400.f;
     slow.velocity = yeager::Vec3(30.f, 0.f, 0.f);
