@@ -394,6 +394,19 @@ void testFormatsAndFight()
     float mustangTurn = turned(mustang);
     float phantomTurn = turned(phantom);
     CHECK(mustangTurn > phantomTurn + 10.f);
+    auto fuelLeft = [](const yeager::AircraftDef& craft) {
+        yeager::FlightState state = yeager::makeStartState(craft);
+        yeager::PilotInput full;
+        full.throttleAbsolute = true;
+        full.throttle = 1.f;
+        for (int i = 0; i < 1800; ++i)
+        {
+            yeager::stepFlight(state, craft, full, 1.f / 60.f, 0.f);
+        }
+        return state.fuel;
+    };
+    CHECK(fuelLeft(phantom) < fuelLeft(mustang) - 0.01f);
+    CHECK(phantom.fuelBurn > mustang.fuelBurn);
     yeager::FlightState slow = yeager::makeStartState(mustang);
     slow.position.y = 400.f;
     slow.velocity = yeager::Vec3(30.f, 0.f, 0.f);

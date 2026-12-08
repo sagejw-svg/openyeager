@@ -63,7 +63,12 @@ void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInpu
     {
         state.throttle = clampf(state.throttle + input.throttleRate * dt, 0.f, 1.f);
     }
-    state.fuel = clampf(state.fuel - (0.004f + 0.03f * state.throttle) * dt / 60.f, 0.f, 1.f);
+    float burn = aircraft.fuelBurn;
+    if (!(burn > 0.f))
+    {
+        burn = 1.f;
+    }
+    state.fuel = clampf(state.fuel - (0.004f + 0.03f * state.throttle) * burn * dt / 60.f, 0.f, 1.f);
 
     Vec3 forward = state.orientation.rotate(Vec3(1.f, 0.f, 0.f));
     Vec3 up = state.orientation.rotate(Vec3(0.f, 1.f, 0.f));

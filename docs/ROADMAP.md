@@ -87,6 +87,9 @@ are in. See the checklist.
 - [x] v0.5.3 F5 replays about the last minute and a half of the fight you are
   in: your aircraft, the bandit, and up to two formation slots. F5 again
   returns to live flight. R starts a fresh tape. This is not a 1991 replay file.
+- [x] v0.5.10 Jets burn fuel 2.4 times faster than props. The nose-camera fuel
+  needle and the low-fuel lamp follow that. An empty tank still forces the
+  throttle closed. The Arrow's burn is unchanged.
 - [x] v0.5.8 Bank limit follows roll authority. A Mustang or Fw 190 can hold a
   steeper bank than an F-4, and it changes heading more in the same pull.
   The numbers are this program's stand-ins, not the 1991 turn-rate table.

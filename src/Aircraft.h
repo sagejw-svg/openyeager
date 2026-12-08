@@ -37,6 +37,9 @@ struct AircraftDef
     // Indicated airspeed, meters per second, below which an airborne aircraft
     // is stalled. Zero means the alpha stall is the only test.
     float stallSpeedMps;
+    // Multiplier on the sandbox fuel flow. 1 is the Arrow. A jet is higher.
+    // Zero is treated as 1.
+    float fuelBurn;
 };
 
 AircraftDef builtinArrow();

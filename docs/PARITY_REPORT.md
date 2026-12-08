@@ -32,9 +32,9 @@ this program.
 
 ## Feature table
 
-| Topic | 1991 game, from public notes | Open Yeager 0.5.8 | Gap |
+| Topic | 1991 game, from public notes | Open Yeager 0.5.10 | Gap |
 | --- | --- | --- | --- |
-| Flight model | Its own integrator, per-aircraft tables in the install | Sandbox forces. With no install, the builder's six types differ by published public weight, stall, and top speed. `.FMD`/`.FME` still replace a historic mission | Feel is not matched. The six stand-ins are not the 1991 tables |
+| Flight model | Its own integrator, per-aircraft tables in the install | Sandbox forces. The six types differ by published public weight, stall, top speed, and bank. Jets burn fuel faster. `.FMD`/`.FME` still replace a historic mission | Feel is not matched. The six stand-ins are not the 1991 tables |
 | Stall | Warns and departs | An airborne flyable below its stall speed sets the flag, and the horn plays. The Arrow drill has no stall speed, so that flag can stay clear | Departure is still the same lift model |
 | Turn | Sustained rates differ by airplane | The roll stick holds a bank. A Mustang is allowed a steeper bank than a Phantom, and in the same eight seconds it changes heading more | Still not the 1991 turn-rate table, and not an aileron-rate model |
 | Guns | Era ranges and ballistics | Hits on a 16 m sphere. WWII about 420 m, Korea about 750 m, Vietnam about 1200 m | Not ballistics. Ranges are sandbox choices |

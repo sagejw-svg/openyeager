@@ -77,5 +77,6 @@ stand-ins: P-51D, Fw 190A-8, F-86E, MiG-15, F-4E, and MiG-21MF. Their weight,
 stall speed, and top speed are rounded published public figures, run through
 the same derivation as a flight card. They are not the 1991 tables. An
 airborne aircraft whose indicated speed is below that stall speed sets the
-stall flag, so the horn can sound. A real `.FMD` still replaces the player's
-numbers on a historic mission.
+stall flag, so the horn can sound. A jet in that list burns fuel 2.4 times
+faster than a prop. A real `.FMD` still replaces the player's numbers on a
+historic mission, and a jet flag in that file uses the same faster burn.
