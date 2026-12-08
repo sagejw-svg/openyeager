@@ -41,6 +41,8 @@ jobs:
         run: ./build/Release/open-yeager.exe --headless --seconds 2
       - name: Scripted playtest
         run: ./build/Release/open-yeager.exe --playtest
+      - name: Installer config merge
+        run: pwsh -File installer/update-data-line.ps1
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:

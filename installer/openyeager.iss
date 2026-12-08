@@ -1,10 +1,12 @@
 ; Inno Setup script for Open Yeager.
-; The compiler is given /DMyAppVersion=0.5.8 from the release workflow.
+; The compiler is given /DMyAppVersion=0.5.9 from the release workflow.
 ; This script copies only the staged build. It never reads the DOS data folder
 ; the player selects; that path is written into their open-yeager.cfg.
+; An update prefills the saved data= path and rewrites only that line.
+; The same rules are checked by installer/update-data-line.ps1.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.5.8"
+  #define MyAppVersion "0.5.9"
 #endif
 
 #define MyAppName "Open Yeager"
@@ -67,33 +69,70 @@ begin
     DataEdit.Text := Directory;
 end;
 
+function UnquoteData(const Value: String): String;
+begin
+  Result := Trim(Value);
+  if (Length(Result) >= 2) and (Result[1] = '"') and (Result[Length(Result)] = '"') then
+    Result := Copy(Result, 2, Length(Result) - 2);
+end;
+
+function RememberedDataPath: String;
+var
+  ConfigPath, Line, Key: String;
+  Lines: TArrayOfString;
+  I, Eq: Integer;
+begin
+  Result := '';
+  ConfigPath := ExpandConstant('{localappdata}\OpenYeager\open-yeager.cfg');
+  if not FileExists(ConfigPath) then
+    Exit;
+  if not LoadStringsFromFile(ConfigPath, Lines) then
+    Exit;
+  for I := 0 to GetArrayLength(Lines) - 1 do
+  begin
+    Line := Trim(Lines[I]);
+    if (Line = '') or (Copy(Line, 1, 1) = '#') then
+      Continue;
+    Eq := Pos('=', Line);
+    if Eq < 2 then
+      Continue;
+    Key := Trim(Copy(Line, 1, Eq - 1));
+    if CompareText(Key, 'data') = 0 then
+      Result := UnquoteData(Copy(Line, Eq + 1, MaxInt));
+  end;
+end;
+
 procedure InitializeWizard;
 var
   DataInfo: TNewStaticText;
   DataBrowse: TNewButton;
+  SavedPath: String;
 begin
   DataPage := CreateCustomPage(wpSelectDir,
     'DOS v1.0 data folder',
-    'Optional. Leave this blank and the game will ask once on first launch.');
+    'Optional. A folder saved from an earlier install is filled in below.');
 
   DataInfo := TNewStaticText.Create(DataPage);
   DataInfo.Parent := DataPage.Surface;
   DataInfo.Caption :=
     'Open Yeager does not include the original game. If you already have the DOS v1.0 release, choose the folder that contains YEAGER.EXE and the .LIB files.' + #13#10 + #13#10 +
-    'The path is saved in %LOCALAPPDATA%\OpenYeager\open-yeager.cfg. Nothing is copied from that folder.';
+    'The path is saved in %LOCALAPPDATA%\OpenYeager\open-yeager.cfg. Nothing is copied from that folder. An update fills in the folder you already saved. Other lines in that file, including pitch invert, are kept. Leave the box empty to leave an existing file unchanged.';
   DataInfo.Left := 0;
   DataInfo.Top := 0;
   DataInfo.Width := DataPage.SurfaceWidth;
-  DataInfo.Height := ScaleY(88);
+  DataInfo.Height := ScaleY(110);
   DataInfo.AutoSize := False;
   DataInfo.WordWrap := True;
 
   DataEdit := TEdit.Create(DataPage);
   DataEdit.Parent := DataPage.Surface;
   DataEdit.Left := 0;
-  DataEdit.Top := ScaleY(100);
+  DataEdit.Top := ScaleY(118);
   DataEdit.Width := DataPage.SurfaceWidth - ScaleX(90);
-  DataEdit.Text := '';
+  SavedPath := RememberedDataPath;
+  DataEdit.Text := SavedPath;
+  if SavedPath <> '' then
+    DataPage.Description := 'The folder from your last install is filled in. Browse if you want a different one.';
 
   DataBrowse := TNewButton.Create(DataPage);
   DataBrowse.Parent := DataPage.Surface;
@@ -107,17 +146,61 @@ end;
 
 procedure WriteDataConfig(const DataPath: String);
 var
-  Lines: TArrayOfString;
-  ConfigDir, ConfigPath: String;
+  Lines, OutLines: TArrayOfString;
+  ConfigDir, ConfigPath, Line, Trimmed, Key: String;
+  I, Eq, Count: Integer;
+  Replaced: Boolean;
 begin
   ConfigDir := ExpandConstant('{localappdata}\OpenYeager');
   if not ForceDirectories(ConfigDir) then
     RaiseException('Could not create ' + ConfigDir);
   ConfigPath := ConfigDir + '\open-yeager.cfg';
-  SetArrayLength(Lines, 2);
-  Lines[0] := '# Open Yeager data folder. Leave data empty to fly the built-in Arrow.';
-  Lines[1] := 'data=' + DataPath;
-  if not SaveStringsToUTF8FileWithoutBOM(ConfigPath, Lines, False) then
+  Replaced := False;
+  Count := 0;
+  if FileExists(ConfigPath) then
+  begin
+    if not LoadStringsFromFile(ConfigPath, Lines) then
+      RaiseException('Could not read ' + ConfigPath);
+    SetArrayLength(OutLines, GetArrayLength(Lines) + 1);
+    for I := 0 to GetArrayLength(Lines) - 1 do
+    begin
+      Line := Lines[I];
+      Trimmed := Trim(Line);
+      Eq := Pos('=', Trimmed);
+      if (Trimmed <> '') and (Eq > 1) and (Copy(Trimmed, 1, 1) <> '#') then
+      begin
+        Key := Trim(Copy(Trimmed, 1, Eq - 1));
+        if CompareText(Key, 'data') = 0 then
+        begin
+          OutLines[Count] := 'data=' + DataPath;
+          Count := Count + 1;
+          Replaced := True;
+          Continue;
+        end;
+      end;
+      OutLines[Count] := Line;
+      Count := Count + 1;
+    end;
+  end;
+  if not Replaced then
+  begin
+    if Count = 0 then
+    begin
+      SetArrayLength(OutLines, 2);
+      OutLines[0] := '# Open Yeager data folder. Leave data empty to fly the built-in Arrow.';
+      OutLines[1] := 'data=' + DataPath;
+      Count := 2;
+    end
+    else
+    begin
+      if GetArrayLength(OutLines) < Count + 1 then
+        SetArrayLength(OutLines, Count + 1);
+      OutLines[Count] := 'data=' + DataPath;
+      Count := Count + 1;
+    end;
+  end;
+  SetArrayLength(OutLines, Count);
+  if not SaveStringsToUTF8FileWithoutBOM(ConfigPath, OutLines, False) then
     RaiseException('Could not write ' + ConfigPath);
 end;
 
