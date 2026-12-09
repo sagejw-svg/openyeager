@@ -1,7 +1,7 @@
 # Open Yeager
 
 An unofficial, clean-room flight sandbox aimed at Chuck Yeager's Air Combat
-(Electronic Arts, 1991, DOS). Version 0.5.10 flies one historic mission from
+(Electronic Arts, 1991, DOS). Version 0.5.11 flies one historic mission from
 your DOS v1.0 libraries: guns that hit, one bandit, and an aircraft sized
 from that install's flight files. It does not ship any of that install.
 With no libraries, the built-in Arrow still flies, and M starts a range drill.
@@ -37,8 +37,10 @@ this repository is taken from the original game.
   A or D, or the stick to the side, to bank. The nose comes around. Let go
   and the wings level off. Pull back a little in the turn. A Mustang or an
   Fw 190 can hold a steeper bank than an F-4, so it comes around faster.
-  A jet's fuel needle falls faster than a prop's. The low-fuel lamp still
-  comes on near empty, and an empty tank shuts the throttle.
+  A jet's fuel needle falls faster than a prop's, and its throttle comes up
+  more slowly when you hold the key, the trigger, or move a throttle lever.
+  The low-fuel lamp still comes on near empty, and an empty tank shuts the
+  throttle.
 - A heightmapped field with a blended surface, a runway, hangars, a tower,
   and trees. The sky has a sun, clouds, and haze that thickens with altitude.
   T steps the clock three hours. Night darkens the ground with the sun.
@@ -135,7 +137,7 @@ is fetched by CMake (zlib license); it is the one third-party dependency.
 ## Install on Windows
 
 The player build is the GitHub Release installer,
-`OpenYeager-Setup-0.5.10.exe`. It does not contain the original game.
+`OpenYeager-Setup-0.5.11.exe`. It does not contain the original game.
 
 1. Run the installer. The first page is the GPL-3.0 license.
 2. Choose an install for all users (the default, `C:\Program Files\OpenYeager`)
@@ -274,7 +276,7 @@ The first configure downloads the SDL 3.4.20 source tarball. The Windows
 GitHub Actions job uploads `open-yeager.exe`, `open-yeager-unlib.exe`, and
 the `data` folder as the artifact `open-yeager-windows`.
 
-A tag named `v*` (for example `v0.5.10`) builds that same Release and publishes
+A tag named `v*` (for example `v0.5.11`) builds that same Release and publishes
 a GitHub Release. The attached `open-yeager-windows.zip` contains the two
 programs, `data/`, this README, and `LICENSE`. `OpenYeager-Setup-<version>.exe`
 is an Inno Setup installer built from that same folder. The pack step refuses
@@ -312,7 +314,7 @@ builds one in memory instead.
 
 ## What to try with your DOS v1.0 files
 
-1. Install `OpenYeager-Setup-0.5.10.exe`, or build the Release executable as
+1. Install `OpenYeager-Setup-0.5.11.exe`, or build the Release executable as
    above, and point it at the folder that holds the seven files.
 2. The console and `%LOCALAPPDATA%\OpenYeager\open-yeager.log` should name a
    historic mission, the
@@ -349,7 +351,7 @@ the same GPL-3.0-or-later terms as the code. It is not taken from the 1991 game.
 
 ## Status
 
-Version 0.5.10. One historic mission, guns, one bandit, flight numbers from
+Version 0.5.11. One historic mission, guns, one bandit, flight numbers from
 the install when you have one, and the Arrow drill when you do not. The
 default picture is original terrain, sky, gauges, and combat effects, with
 L for the flat classic field. Not a campaign, and not the 1991 bitmap

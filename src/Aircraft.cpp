@@ -256,6 +256,7 @@ AircraftDef builtinArrow()
     def.gLimit = 0.f;
     def.stallSpeedMps = 0.f;
     def.fuelBurn = 1.f;
+    def.spool = 1.f;
     return def;
 }
 

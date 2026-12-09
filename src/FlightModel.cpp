@@ -50,6 +50,11 @@ void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInpu
         dt = 0.05f;
     }
 
+    float spool = aircraft.spool;
+    if (!(spool > 0.f))
+    {
+        spool = 1.f;
+    }
     if (state.fuel <= 0.f)
     {
         state.fuel = 0.f;
@@ -57,11 +62,29 @@ void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInpu
     }
     else if (input.throttleAbsolute)
     {
-        state.throttle = clampf(input.throttle, 0.f, 1.f);
+        float target = clampf(input.throttle, 0.f, 1.f);
+        if (spool >= 1.f)
+        {
+            state.throttle = target;
+        }
+        else
+        {
+            float step = spool * dt;
+            float delta = target - state.throttle;
+            if (delta > step)
+            {
+                delta = step;
+            }
+            if (delta < -step)
+            {
+                delta = -step;
+            }
+            state.throttle = clampf(state.throttle + delta, 0.f, 1.f);
+        }
     }
     else
     {
-        state.throttle = clampf(state.throttle + input.throttleRate * dt, 0.f, 1.f);
+        state.throttle = clampf(state.throttle + input.throttleRate * spool * dt, 0.f, 1.f);
     }
     float burn = aircraft.fuelBurn;
     if (!(burn > 0.f))

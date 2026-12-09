@@ -407,6 +407,18 @@ void testFormatsAndFight()
     };
     CHECK(fuelLeft(phantom) < fuelLeft(mustang) - 0.01f);
     CHECK(phantom.fuelBurn > mustang.fuelBurn);
+    auto opened = [](const yeager::AircraftDef& craft) {
+        yeager::FlightState state = yeager::makeStartState(craft);
+        yeager::PilotInput power;
+        power.throttleRate = 0.5f;
+        for (int i = 0; i < 120; ++i)
+        {
+            yeager::stepFlight(state, craft, power, 1.f / 60.f, 0.f);
+        }
+        return state.throttle;
+    };
+    CHECK(opened(mustang) > opened(phantom) + 0.2f);
+    CHECK(phantom.spool < mustang.spool);
     yeager::FlightState slow = yeager::makeStartState(mustang);
     slow.position.y = 400.f;
     slow.velocity = yeager::Vec3(30.f, 0.f, 0.f);

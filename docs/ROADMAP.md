@@ -87,6 +87,9 @@ are in. See the checklist.
 - [x] v0.5.3 F5 replays about the last minute and a half of the fight you are
   in: your aircraft, the bandit, and up to two formation slots. F5 again
   returns to live flight. R starts a fresh tape. This is not a 1991 replay file.
+- [x] v0.5.11 A jet's throttle spools at about a third of a prop's rate. Keys,
+  gamepad triggers, and a throttle lever all follow that. The Arrow is
+  unchanged. This is not a 1991 engine model.
 - [x] v0.5.10 Jets burn fuel 2.4 times faster than props. The nose-camera fuel
   needle and the low-fuel lamp follow that. An empty tank still forces the
   throttle closed. The Arrow's burn is unchanged.

@@ -40,6 +40,10 @@ struct AircraftDef
     // Multiplier on the sandbox fuel flow. 1 is the Arrow. A jet is higher.
     // Zero is treated as 1.
     float fuelBurn;
+    // How fast the throttle follows a key or trigger, and a throttle lever
+    // when this is below 1. 1 is immediate for a lever and the normal key
+    // rate. A jet is lower. Zero is treated as 1.
+    float spool;
 };
 
 AircraftDef builtinArrow();

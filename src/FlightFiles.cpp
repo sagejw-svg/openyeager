@@ -102,6 +102,7 @@ AircraftDef sizeSandbox(const FlightCard& card)
     def.gLimit = static_cast<float>(card.gMax > 0 ? card.gMax : 7);
     def.stallSpeedMps = stall;
     def.fuelBurn = card.jet ? 2.4f : 1.f;
+    def.spool = card.jet ? 0.35f : 1.f;
     return def;
 }
 
