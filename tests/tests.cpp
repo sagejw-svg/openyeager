@@ -419,6 +419,22 @@ void testFormatsAndFight()
     };
     CHECK(opened(mustang) > opened(phantom) + 0.2f);
     CHECK(phantom.spool < mustang.spool);
+    auto highSpeed = [](const yeager::AircraftDef& craft) {
+        yeager::FlightState state = yeager::makeStartState(craft);
+        state.position.y = 4000.f;
+        state.velocity = yeager::Vec3(140.f, 0.f, 0.f);
+        state.throttle = 1.f;
+        yeager::PilotInput full;
+        full.throttleAbsolute = true;
+        full.throttle = 1.f;
+        for (int i = 0; i < 300; ++i)
+        {
+            yeager::stepFlight(state, craft, full, 1.f / 60.f, 0.f);
+        }
+        return state.indicatedMps;
+    };
+    CHECK(highSpeed(phantom) > highSpeed(mustang) + 5.f);
+    CHECK(phantom.altitudeLapse > mustang.altitudeLapse);
     yeager::FlightState slow = yeager::makeStartState(mustang);
     slow.position.y = 400.f;
     slow.velocity = yeager::Vec3(30.f, 0.f, 0.f);

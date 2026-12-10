@@ -87,6 +87,9 @@ are in. See the checklist.
 - [x] v0.5.3 F5 replays about the last minute and a half of the fight you are
   in: your aircraft, the bandit, and up to two formation slots. F5 again
   returns to live flight. R starts a fresh tape. This is not a 1991 replay file.
+- [x] v0.5.12 A prop loses thrust with altitude. By a few thousand meters a
+  Mustang is down to about a third of sea-level thrust. A jet holds its
+  thrust much higher. The Arrow has no extra lapse. This is not a 1991 chart.
 - [x] v0.5.11 A jet's throttle spools at about a third of a prop's rate. Keys,
   gamepad triggers, and a throttle lever all follow that. The Arrow is
   unchanged. This is not a 1991 engine model.

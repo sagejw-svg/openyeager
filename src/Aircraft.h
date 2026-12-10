@@ -44,6 +44,10 @@ struct AircraftDef
     // when this is below 1. 1 is immediate for a lever and the normal key
     // rate. A jet is lower. Zero is treated as 1.
     float spool;
+    // Altitude, meters, at which thrust has fallen to about 37 percent.
+    // Zero means no extra lapse. A prop is a few thousand meters. A jet is
+    // much higher. This is not a 1991 engine chart.
+    float altitudeLapse;
 };
 
 AircraftDef builtinArrow();

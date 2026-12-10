@@ -79,6 +79,7 @@ the same derivation as a flight card. They are not the 1991 tables. An
 airborne aircraft whose indicated speed is below that stall speed sets the
 stall flag, so the horn can sound. A jet in that list burns fuel 2.4 times
 faster than a prop, and its throttle follows a key, trigger, or lever at
-about a third of a prop's rate. A real `.FMD` still replaces the player's
+about a third of a prop's rate. A prop's thrust falls off by a few thousand
+meters. A jet holds its thrust much higher. A real `.FMD` still replaces the player's
 numbers on a historic mission, and a jet flag in that file uses the same
 faster burn and slower spool.

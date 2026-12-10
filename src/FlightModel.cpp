@@ -144,7 +144,21 @@ void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInpu
 
     Vec3 dragDir = speed > 0.5f ? state.velocity / speed : Vec3(0.f, 0.f, 0.f);
     Vec3 force = liftDir * lift - dragDir * drag + right * side;
-    force = force + forward * (state.throttle * aircraft.maxThrustN);
+    float thrustScale = 1.f;
+    if (aircraft.altitudeLapse > 1.f)
+    {
+        float alt = state.position.y;
+        if (alt < 0.f)
+        {
+            alt = 0.f;
+        }
+        thrustScale = std::exp(-alt / aircraft.altitudeLapse);
+        if (thrustScale < 0.2f)
+        {
+            thrustScale = 0.2f;
+        }
+    }
+    force = force + forward * (state.throttle * aircraft.maxThrustN * thrustScale);
     Vec3 gravity(0.f, -aircraft.massKg * kGravity, 0.f);
     force = force + gravity;
 

@@ -103,6 +103,7 @@ AircraftDef sizeSandbox(const FlightCard& card)
     def.stallSpeedMps = stall;
     def.fuelBurn = card.jet ? 2.4f : 1.f;
     def.spool = card.jet ? 0.35f : 1.f;
+    def.altitudeLapse = card.jet ? 14000.f : 4500.f;
     return def;
 }
 
