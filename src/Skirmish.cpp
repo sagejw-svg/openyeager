@@ -817,6 +817,32 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, Groun
             ghost.position = aim;
             PilotInput steer = pursue(slot.state, ghost, dt, skirmish.era);
             steer.fire = false;
+            float fromSlot = length(aim - slot.state.position);
+            float together = 1.f - fromSlot / 200.f;
+            if (together < 0.f)
+            {
+                together = 0.f;
+            }
+            if (together > 1.f)
+            {
+                together = 1.f;
+            }
+            Vec3 playerRight = skirmish.player.orientation.rotate(Vec3(0.f, 0.f, 1.f));
+            float matchRoll = -playerRight.y / 0.92f;
+            if (matchRoll > 1.f)
+            {
+                matchRoll = 1.f;
+            }
+            if (matchRoll < -1.f)
+            {
+                matchRoll = -1.f;
+            }
+            steer.roll = steer.roll * (1.f - together) + matchRoll * together;
+            if (together > 0.5f)
+            {
+                steer.throttleAbsolute = true;
+                steer.throttle = skirmish.player.throttle;
+            }
             if (skirmish.banditHp > 0.f)
             {
                 Vec3 toBandit = skirmish.bandit.position - slot.state.position;

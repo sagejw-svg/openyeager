@@ -435,6 +435,30 @@ void testFormatsAndFight()
     };
     CHECK(highSpeed(phantom) > highSpeed(mustang) + 5.f);
     CHECK(phantom.altitudeLapse > mustang.altitudeLapse);
+
+    yeager::Skirmish paired = yeager::makeCustomFight(yeager::builtinArrow(), 0, 2);
+    yeager::PilotInput bank;
+    bank.roll = 1.f;
+    bank.pitch = 0.2f;
+    bank.throttleAbsolute = true;
+    bank.throttle = 0.7f;
+    bool wingman = false;
+    for (const yeager::FormationSlot& slot : paired.formation)
+    {
+        if (slot.friendly)
+        {
+            wingman = true;
+        }
+    }
+    CHECK(wingman);
+    for (int i = 0; i < 240; ++i)
+    {
+        yeager::stepSkirmish(paired, bank, 1.f / 60.f);
+    }
+    yeager::Vec3 leadRight = paired.player.orientation.rotate(yeager::Vec3(0.f, 0.f, 1.f));
+    yeager::Vec3 wingRight = paired.formation[0].state.orientation.rotate(yeager::Vec3(0.f, 0.f, 1.f));
+    CHECK(leadRight.y < -0.25f);
+    CHECK(wingRight.y < -0.15f);
     yeager::FlightState slow = yeager::makeStartState(mustang);
     slow.position.y = 400.f;
     slow.velocity = yeager::Vec3(30.f, 0.f, 0.f);

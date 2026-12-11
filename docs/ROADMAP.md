@@ -61,6 +61,9 @@ are in. See the checklist.
   executed, and no second interpretation of that bytecode is invented here.
 - [x] v0.5.0 Sandbox wingman and one extra bandit from the mission-list builder
   (`[` `]` foe count, comma/period era, B to start).
+- [x] v0.5.13 A wingman near your wing banks with you and matches your
+  throttle. Farther out, they still steer toward the formation spot. This is
+  not a 1991 formation.
 - [x] v0.5.6 N swaps which airplane of the era you fly. World War II is the
   Mustang or the Fw 190, Korea the Sabre or the MiG-15, Vietnam the Phantom
   or the MiG-21. The other one is the bandit. With no mission list, N, comma,
