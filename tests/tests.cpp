@@ -459,6 +459,43 @@ void testFormatsAndFight()
     yeager::Vec3 wingRight = paired.formation[0].state.orientation.rotate(yeager::Vec3(0.f, 0.f, 1.f));
     CHECK(leadRight.y < -0.25f);
     CHECK(wingRight.y < -0.15f);
+
+    yeager::Skirmish element = yeager::makeCustomFight(yeager::builtinArrow(), 0, 3);
+    element.player.position = yeager::Vec3(0.f, 800.f, 2500.f);
+    element.player.velocity = yeager::Vec3(0.f, 0.f, 0.f);
+    element.bandit.position = yeager::Vec3(0.f, 600.f, 0.f);
+    element.bandit.velocity = yeager::Vec3(90.f, 0.f, 0.f);
+    element.bandit.orientation = yeager::Quat::identity();
+    int foe = -1;
+    for (int i = 0; i < static_cast<int>(element.formation.size()); ++i)
+    {
+        if (!element.formation[static_cast<std::size_t>(i)].friendly)
+        {
+            foe = i;
+        }
+    }
+    CHECK(foe >= 0);
+    if (foe >= 0)
+    {
+        yeager::FormationSlot& wing = element.formation[static_cast<std::size_t>(foe)];
+        wing.state.position = element.bandit.position + yeager::Vec3(-25.f, 0.f, 45.f);
+        wing.state.velocity = element.bandit.velocity;
+        wing.state.orientation = yeager::Quat::identity();
+        wing.alive = true;
+        wing.hp = 70.f;
+        yeager::PilotInput hold;
+        hold.throttleAbsolute = true;
+        hold.throttle = 0.5f;
+        for (int i = 0; i < 180; ++i)
+        {
+            yeager::stepSkirmish(element, hold, 1.f / 60.f);
+        }
+        yeager::Vec3 slot = element.bandit.position + element.bandit.orientation.rotate(yeager::Vec3(-25.f, 0.f, 45.f));
+        float onWing = yeager::length(wing.state.position - slot);
+        float toPlayer = yeager::length(wing.state.position - element.player.position);
+        CHECK(onWing < 160.f);
+        CHECK(onWing < toPlayer);
+    }
     yeager::FlightState slow = yeager::makeStartState(mustang);
     slow.position.y = 400.f;
     slow.velocity = yeager::Vec3(30.f, 0.f, 0.f);

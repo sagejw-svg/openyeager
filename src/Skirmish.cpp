@@ -861,7 +861,44 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, Groun
         }
         else if (!slot.planted)
         {
-            PilotInput steer = pursue(slot.state, skirmish.player, dt, skirmish.era);
+            FlightState quarry = skirmish.player;
+            bool withLead = skirmish.banditHp > 0.f;
+            if (withLead)
+            {
+                quarry = skirmish.bandit;
+                quarry.position = skirmish.bandit.position +
+                                  skirmish.bandit.orientation.rotate(Vec3(-25.f, 0.f, 45.f));
+            }
+            PilotInput steer = pursue(slot.state, quarry, dt, skirmish.era);
+            if (withLead)
+            {
+                float fromSlot = length(quarry.position - slot.state.position);
+                float together = 1.f - fromSlot / 220.f;
+                if (together < 0.f)
+                {
+                    together = 0.f;
+                }
+                if (together > 1.f)
+                {
+                    together = 1.f;
+                }
+                Vec3 leadRight = skirmish.bandit.orientation.rotate(Vec3(0.f, 0.f, 1.f));
+                float matchRoll = -leadRight.y / 0.92f;
+                if (matchRoll > 1.f)
+                {
+                    matchRoll = 1.f;
+                }
+                if (matchRoll < -1.f)
+                {
+                    matchRoll = -1.f;
+                }
+                steer.roll = steer.roll * (1.f - together) + matchRoll * together;
+                if (together > 0.45f)
+                {
+                    steer.throttleAbsolute = true;
+                    steer.throttle = skirmish.bandit.throttle;
+                }
+            }
             float groundY = ground ? ground(slot.state.position.x, slot.state.position.z) : 0.f;
             stepFlight(slot.state, craftWithDamage(skirmish.banditCraft, slot.hp), steer, dt, groundY);
         }
