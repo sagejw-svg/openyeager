@@ -32,7 +32,7 @@ float hazeEnd(float altitudeMeters);
 
 Mesh makeCockpit(Era era);
 Mesh makeCockpitNeedles(Era era, const FlightState& state, int ammo, int ammoMax);
-Mesh makeGaugeOverlay(Era era, const FlightState& state, int ammo, int ammoMax);
+Mesh makeGaugeOverlay(Era era, const FlightState& state, int ammo, int ammoMax, float aspect = 16.f / 9.f);
 
 const char* eraLabel(Era era);
 

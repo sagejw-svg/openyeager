@@ -312,9 +312,6 @@ int runGame(const GameConfig& config)
     FlightState state = fight.active ? fight.player : makeStartState(aircraft);
     Mesh classicScenery = makeScenery();
     Mesh modernScenery = makeModernWorld();
-    Mesh cockpitWw2 = makeCockpit(Era::WorldWarII);
-    Mesh cockpitKorea = makeCockpit(Era::Korea);
-    Mesh cockpitVietnam = makeCockpit(Era::Vietnam);
     Mesh aircraftMesh = makeArrow();
     Mesh banditMesh = tintCopy(aircraftMesh, 0.85f, 0.45f, 0.38f);
     Mesh shadow = makeDisc(20);
@@ -1001,7 +998,6 @@ int runGame(const GameConfig& config)
         frame.gauges = nullptr;
         Mesh skyMesh;
         Mesh cloudMesh;
-        Mesh needleMesh;
         Mesh gaugeMesh;
         if (!classic)
         {
@@ -1097,12 +1093,14 @@ int runGame(const GameConfig& config)
         {
             frame.aircraft = &hiddenAircraft;
             frame.props = nullptr;
-            frame.cockpit = era == 1 ? &cockpitKorea : (era == 2 ? &cockpitVietnam : &cockpitWw2);
+            // The 3D cockpit mesh sat on the horizon in front of the nose camera.
+            // Instruments are the screen-space panel only.
+            frame.cockpit = nullptr;
+            frame.needles = nullptr;
             int ammo = fight.active ? fight.playerAmmo : 200;
             int ammoMax = fight.active ? fight.ammoMax : 200;
-            needleMesh = makeCockpitNeedles(static_cast<Era>(era), state, ammo, ammoMax);
-            frame.needles = &needleMesh;
-            gaugeMesh = makeGaugeOverlay(static_cast<Era>(era), state, ammo, ammoMax);
+            float aspect = pixelsH > 0 ? static_cast<float>(pixelsW) / static_cast<float>(pixelsH) : (16.f / 9.f);
+            gaugeMesh = makeGaugeOverlay(static_cast<Era>(era), state, ammo, ammoMax, aspect);
             frame.gauges = &gaugeMesh;
         }
 

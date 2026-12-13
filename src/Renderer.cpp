@@ -154,9 +154,9 @@ Mesh makeTracer(Vec3 start, Vec3 end)
         side = Vec3(0.f, 0.f, 1.f);
     }
     Vec3 lift = normalize(cross(side, dir));
-    side = side * 0.16f;
-    lift = lift * 0.16f;
-    Vec3 color(1.0f, 0.78f, 0.28f);
+    side = side * 0.28f;
+    lift = lift * 0.28f;
+    Vec3 color(1.0f, 0.92f, 0.35f);
     mesh.quad(start - side, end - side, end + side, start + side, color, lift, 0.9f);
     mesh.quad(start - lift, end - lift, end + lift, start + lift, color, side, 0.9f);
     return mesh;
@@ -566,15 +566,21 @@ void Renderer::draw(const DrawFrame& frame)
     m_gl->Disable(GL_CULL_FACE);
     if (!frame.classicLook && frame.sky != nullptr && !frame.sky->vertices.empty())
     {
+        m_gl->Uniform1f(m_uFogStart, 60000.f);
+        m_gl->Uniform1f(m_uFogEnd, 90000.f);
         uploadData(m_dynamic, *frame.sky, true);
         drawMesh(m_dynamic, viewProjection, identity, false);
         if (frame.clouds != nullptr && !frame.clouds->vertices.empty())
         {
+            m_gl->Uniform1f(m_uFogStart, 6000.f);
+            m_gl->Uniform1f(m_uFogEnd, 22000.f);
             uploadData(m_dynamic, *frame.clouds, true);
             m_gl->Enable(GL_BLEND);
             drawMesh(m_dynamic, viewProjection, identity, false);
             m_gl->Disable(GL_BLEND);
         }
+        m_gl->Uniform1f(m_uFogStart, frame.fogStart);
+        m_gl->Uniform1f(m_uFogEnd, frame.fogEnd);
     }
     else
     {

@@ -82,6 +82,11 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.0 Modern nose view is one screen-space cockpit, not a second panel
+  on the horizon. Gauges are round on a widescreen, with a glareshield, canopy
+  bars, and a gunsight. The sky keeps its gradient, sun, and clouds instead of
+  washing out to flat fog. Prop and jet sounds use more harmonics. L still
+  switches to the flat classic view.
 - [x] v0.5.15 Hits also add drag. A damaged airplane will not hold the speed
   it had when it was clean, even with the throttle wide open.
 - [x] v0.5.0 Original synthesized sound (prop or jet, wind, guns, hits,

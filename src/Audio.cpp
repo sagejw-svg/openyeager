@@ -99,39 +99,49 @@ void Synth::mix(float* destination, int frames, AudioFrame& frame)
             m_enginePhase -= std::floor(m_enginePhase);
         }
         float engine = 0.f;
+        float twoPi = 6.2831853f;
         if (frame.era <= 0)
         {
-            float pulse = m_enginePhase < (0.08f + frame.throttle * 0.12f) ? 0.8f : -0.2f;
-            engine = pulse * 0.55f + m_noise * 0.2f;
+            float fundamental = std::sin(m_enginePhase * twoPi);
+            float second = std::sin(m_enginePhase * twoPi * 2.f);
+            float blade = std::fmod(m_enginePhase * 3.f, 1.f);
+            float chop = blade < (0.05f + frame.throttle * 0.04f) ? 0.7f : 0.f;
+            engine = fundamental * 0.28f + second * 0.16f + chop * frame.throttle + m_noise * 0.12f;
         }
         else
         {
-            engine = std::sin(m_enginePhase * 6.2831853f) * 0.45f + m_noise * (0.35f + frame.throttle * 0.4f);
+            float whine = std::sin(m_enginePhase * twoPi);
+            float overtone = std::sin(m_enginePhase * twoPi * 2.4f);
+            engine = whine * 0.22f + overtone * 0.1f + m_noise * (0.22f + frame.throttle * 0.62f);
         }
-        float wind = m_noise * (frame.airspeedMps / 160.f);
-        if (wind > 0.4f)
+        float wind = std::fabs(m_noise) * frame.airspeedMps / 120.f;
+        if (wind > 1.1f)
         {
-            wind = 0.4f;
+            wind = 1.1f;
         }
         if (wind < 0.f)
         {
             wind = 0.f;
         }
+        if (frame.stall)
+        {
+            wind += std::fabs(white) * 0.28f;
+        }
         float shot = 0.f;
         if (m_gun > 0.f)
         {
-            shot += white * (frame.era <= 0 ? 0.7f : 1.f);
+            shot += white * (frame.era <= 0 ? 0.95f : 0.7f) + (m_gun > 0.04f ? 0.35f : 0.f);
             m_gun -= 1.f / rate;
         }
         if (m_hit > 0.f)
         {
-            shot += (1.f - m_hit / 0.12f) * 0.5f * (m_hit > 0.08f ? 1.f : white);
+            shot += std::sin(m_hit * 90.f) * 0.45f + white * 0.15f;
             m_hit -= 1.f / rate;
         }
         if (m_blast > 0.f)
         {
-            shot += m_noise * (m_blast / 0.55f);
-            m_blast -= 1.f / rate;
+            shot += m_noise * (m_blast / 0.55f) * 1.3f + std::sin(m_blast * 30.f) * 0.2f;
+            m_blast -= 0.55f / rate;
         }
         if (m_stall > 0.f)
         {
