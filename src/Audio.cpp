@@ -104,15 +104,18 @@ void Synth::mix(float* destination, int frames, AudioFrame& frame)
         {
             float fundamental = std::sin(m_enginePhase * twoPi);
             float second = std::sin(m_enginePhase * twoPi * 2.f);
+            float sub = std::sin(m_enginePhase * twoPi * 0.5f);
             float blade = std::fmod(m_enginePhase * 3.f, 1.f);
-            float chop = blade < (0.05f + frame.throttle * 0.04f) ? 0.7f : 0.f;
-            engine = fundamental * 0.28f + second * 0.16f + chop * frame.throttle + m_noise * 0.12f;
+            float chop = blade < (0.05f + frame.throttle * 0.04f) ? 0.65f : 0.f;
+            float buzz = std::sin(m_enginePhase * twoPi * 7.f) * frame.throttle * 0.08f;
+            engine = sub * 0.22f + fundamental * 0.24f + second * 0.14f + chop * frame.throttle + buzz + m_noise * 0.1f;
         }
         else
         {
             float whine = std::sin(m_enginePhase * twoPi);
             float overtone = std::sin(m_enginePhase * twoPi * 2.4f);
-            engine = whine * 0.22f + overtone * 0.1f + m_noise * (0.22f + frame.throttle * 0.62f);
+            float scream = std::sin(m_enginePhase * twoPi * 5.f) * frame.throttle;
+            engine = whine * 0.16f + overtone * 0.1f + scream * 0.06f + m_noise * (0.18f + frame.throttle * 0.7f);
         }
         float wind = std::fabs(m_noise) * frame.airspeedMps / 120.f;
         if (wind > 1.1f)
@@ -130,7 +133,14 @@ void Synth::mix(float* destination, int frames, AudioFrame& frame)
         float shot = 0.f;
         if (m_gun > 0.f)
         {
-            shot += white * (frame.era <= 0 ? 0.95f : 0.7f) + (m_gun > 0.04f ? 0.35f : 0.f);
+            if (frame.era <= 0)
+            {
+                shot += white * 1.05f + (m_gun > 0.05f ? 0.25f : 0.f);
+            }
+            else
+            {
+                shot += white * 0.45f + std::sin(m_gun * 140.f) * 0.55f;
+            }
             m_gun -= 1.f / rate;
         }
         if (m_hit > 0.f)

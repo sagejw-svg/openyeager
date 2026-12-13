@@ -88,6 +88,14 @@ void fire(Skirmish& skirmish, const FlightState& state, int owner)
     bolt.owner = owner;
     bolt.kind = 0;
     skirmish.bolts.push_back(bolt);
+    Fx flash;
+    flash.kind = 0;
+    flash.position = state.position + forward * 4.5f;
+    flash.color = Vec3(1.f, 0.92f, 0.45f);
+    flash.life = 0.05f;
+    flash.maxLife = 0.05f;
+    flash.size = 1.6f;
+    skirmish.effects.push_back(flash);
 }
 
 void launchMissile(Skirmish& skirmish, const FlightState& state, int owner)
@@ -783,7 +791,7 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, Groun
         }
     }
 
-    if (skirmish.banditHp > 0.f && skirmish.banditHp < 40.f)
+    if (skirmish.banditHp > 0.f && skirmish.banditHp < 70.f)
     {
         Fx fireTrail;
         fireTrail.kind = 2;

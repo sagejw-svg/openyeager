@@ -172,6 +172,16 @@ Mesh makeHud(const DrawFrame& frame)
         Vec3 color(line.r, line.g, line.b);
         for (const GlyphQuad& quad : quads)
         {
+            GlyphQuad shadow = quad;
+            shadow.x0 += 1.5f;
+            shadow.y0 += 1.5f;
+            shadow.x1 += 1.5f;
+            shadow.y1 += 1.5f;
+            shadow.x2 += 1.5f;
+            shadow.y2 += 1.5f;
+            shadow.x3 += 1.5f;
+            shadow.y3 += 1.5f;
+            addClipQuad(mesh, shadow, frame.width, frame.height, Vec3(0.02f, 0.03f, 0.04f));
             addClipQuad(mesh, quad, frame.width, frame.height, color);
         }
     }
@@ -675,8 +685,10 @@ void Renderer::draw(const DrawFrame& frame)
     if (frame.gauges != nullptr && !frame.gauges->vertices.empty())
     {
         uploadData(m_dynamic, *frame.gauges, true);
+        m_gl->Enable(GL_BLEND);
         m_gl->Disable(GL_CULL_FACE);
         drawMesh(m_dynamic, identity, identity, false);
+        m_gl->Disable(GL_BLEND);
     }
 
     Mesh hud = makeHud(frame);

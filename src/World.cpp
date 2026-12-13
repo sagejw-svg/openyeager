@@ -356,7 +356,11 @@ Mesh makeClouds(float hours, float timeSeconds)
         Vec3 b = center + Vec3(w, 8.f, -w * 0.4f);
         Vec3 c = center + Vec3(w * 0.8f, 18.f, w * 0.6f);
         Vec3 d = center + Vec3(-w * 0.7f, 14.f, w * 0.5f);
-        mesh.quad(a, b, c, d, color, Vec3(0.f, 1.f, 0.f), 0.35f * cover);
+        mesh.quad(a, b, c, d, color, Vec3(0.f, 1.f, 0.f), 0.42f * cover);
+        mesh.quad(a + Vec3(w * 0.15f, 16.f, 8.f), b + Vec3(10.f, 22.f, -6.f), c + Vec3(-8.f, 20.f, 4.f), d + Vec3(6.f, 18.f, 10.f),
+            color, Vec3(0.f, 1.f, 0.f), 0.28f * cover);
+        mesh.quad(a + Vec3(-w * 0.2f, -6.f, 12.f), b + Vec3(w * 0.1f, 4.f, 8.f), c + Vec3(4.f, 8.f, -10.f), d + Vec3(-6.f, 2.f, -8.f),
+            color * 0.85f, Vec3(0.f, 1.f, 0.f), 0.22f * cover);
     }
     return mesh;
 }
@@ -608,21 +612,42 @@ Mesh makeGaugeOverlay(Era era, const FlightState& state, int ammo, int ammoMax, 
         mesh.triangle(a - n, b - n, b + n, Vec3(0.05f, 0.05f, 0.06f));
         mesh.triangle(a - n, b + n, a + n, Vec3(0.05f, 0.05f, 0.06f));
     };
-    strut(-0.92f, -0.55f, -0.78f, 1.f, 0.012f);
-    strut(0.92f, -0.55f, 0.78f, 1.f, 0.012f);
-    strut(-0.08f, 0.15f, -0.02f, 1.f, 0.008f);
-    strut(0.08f, 0.15f, 0.02f, 1.f, 0.008f);
-    Vec3 sight = era == Era::Vietnam ? Vec3(0.25f, 1.f, 0.45f) : Vec3(1.f, 0.62f, 0.12f);
-    disc(0.f, 0.08f, 0.045f, sight * 0.35f);
-    disc(0.f, 0.08f, 0.012f, sight);
-    hand(0.f, 0.08f, 0.f, 0.07f, sight);
-    hand(0.f, 0.08f, kPi, 0.07f, sight);
-    hand(0.f, 0.08f, kPi * 0.5f, 0.05f, sight);
-    hand(0.f, 0.08f, -kPi * 0.5f, 0.05f, sight);
+    strut(-0.96f, -0.52f, -0.86f, 1.05f, 0.010f);
+    strut(0.96f, -0.52f, 0.86f, 1.05f, 0.010f);
+    const int bow = 8;
+    for (int i = 0; i < bow; ++i)
+    {
+        float t0 = static_cast<float>(i) / bow;
+        float t1 = static_cast<float>(i + 1) / bow;
+        float x0 = -0.62f + t0 * 1.24f;
+        float x1 = -0.62f + t1 * 1.24f;
+        float y0 = -0.50f + std::sin(t0 * kPi) * 1.28f;
+        float y1 = -0.50f + std::sin(t1 * kPi) * 1.28f;
+        strut(x0, y0, x1, y1, 0.006f);
+    }
+    Vec3 sight = era == Era::Vietnam ? Vec3(0.35f, 1.f, 0.55f) : Vec3(1.f, 0.78f, 0.22f);
+    mesh.triangle(Vec3(-0.07f, 0.0f, 0.f), Vec3(0.07f, 0.0f, 0.f), Vec3(0.f, 0.14f, 0.f), sight, 0.14f);
+    auto rim = [&](float angle, float inner, float outer)
+    {
+        Vec3 dir(std::cos(angle) * sx, std::sin(angle), 0.f);
+        Vec3 side(-std::sin(angle) * sx, std::cos(angle), 0.f);
+        side = side * 0.0035f;
+        Vec3 origin(0.f, 0.06f, 0.f);
+        Vec3 a = origin + dir * inner - side;
+        Vec3 b = origin + dir * outer - side;
+        Vec3 c = origin + dir * outer + side;
+        mesh.triangle(a, b, c, sight);
+        mesh.triangle(a, c, origin + dir * inner + side, sight);
+    };
+    for (int i = 0; i < 16; ++i)
+    {
+        rim((static_cast<float>(i) / 16.f) * 2.f * kPi, 0.045f, 0.062f);
+    }
+    disc(0.f, 0.06f, 0.007f, sight);
 
-    float rowY = -0.74f;
+    float rowY = -0.68f;
     float attitudeX = 0.f;
-    float attitudeR = 0.16f;
+    float attitudeR = 0.105f;
     disc(attitudeX, rowY, attitudeR, style.bezel * 0.4f);
     disc(attitudeX, rowY, attitudeR * 0.9f, style.bezel);
     float shift = clampf(-reading.pitchRad / 0.7f, -0.85f, 0.85f) * attitudeR * 0.55f;
@@ -657,28 +682,28 @@ Mesh makeGaugeOverlay(Era era, const FlightState& state, int ammo, int ammoMax, 
     }
     hand(attitudeX, rowY, 0.f, attitudeR * 0.22f, Vec3(1.f, 0.85f, 0.2f));
 
-    float xs[] = {-0.62f, -0.34f, 0.34f, 0.62f};
+    float xs[] = {-0.72f, -0.42f, 0.42f, 0.72f};
     float asiAngle = -2.3f + clampf(reading.iasKt / style.asiMaxKt, 0.f, 1.f) * 4.6f;
     float hundredAngle = std::fmod(std::fabs(reading.altFt), 1000.f) / 1000.f * 2.f * kPi;
     float thousandAngle = std::fmod(std::fabs(reading.altFt), 10000.f) / 10000.f * 2.f * kPi;
-    roundGauge(xs[0], rowY, 0.11f);
-    hand(xs[0], rowY, asiAngle, 0.12f, style.needle);
-    roundGauge(xs[1], rowY, 0.11f);
-    hand(xs[1], rowY, hundredAngle, 0.08f, style.needle);
-    hand(xs[1], rowY, thousandAngle, 0.05f, style.mark);
-    roundGauge(xs[2], rowY, 0.11f);
+    roundGauge(xs[0], rowY, 0.078f);
+    hand(xs[0], rowY, asiAngle, 0.14f, style.needle);
+    roundGauge(xs[1], rowY, 0.078f);
+    hand(xs[1], rowY, hundredAngle, 0.07f, style.needle);
+    hand(xs[1], rowY, thousandAngle, 0.045f, style.mark);
+    roundGauge(xs[2], rowY, 0.078f);
     for (int tick = 0; tick < 12; ++tick)
     {
         float card = (static_cast<float>(tick) / 12.f) * 2.f * kPi - reading.headingRad;
         hand(xs[2], rowY, card, tick % 3 == 0 ? 0.07f : 0.04f, style.mark);
     }
     hand(xs[2], rowY, 1.5708f, 0.035f, Vec3(0.9f, 0.15f, 0.1f));
-    roundGauge(xs[3], rowY, 0.11f);
-    hand(xs[3], rowY, reading.turnRad, 0.07f, style.needle);
-    disc(xs[3] + reading.slip * 0.05f * sx, rowY - 0.055f, 0.014f, Vec3(0.95f, 0.95f, 0.9f));
+    roundGauge(xs[3], rowY, 0.078f);
+    hand(xs[3], rowY, reading.turnRad, 0.055f, style.needle);
+    disc(xs[3] + reading.slip * 0.03f * sx, rowY - 0.04f, 0.010f, Vec3(0.95f, 0.95f, 0.9f));
 
-    float lowX[] = {-0.62f, -0.31f, 0.f, 0.31f, 0.62f};
-    float lowY = -0.82f;
+    float lowX[] = {-0.72f, -0.42f, 0.f, 0.42f, 0.72f};
+    float lowY = -0.86f;
     float lowAngles[] = {
         reading.vsFrac * 1.4f,
         -2.2f + reading.rpmFrac * 4.4f,
@@ -688,8 +713,8 @@ Mesh makeGaugeOverlay(Era era, const FlightState& state, int ammo, int ammoMax, 
     };
     for (int i = 0; i < 5; ++i)
     {
-        roundGauge(lowX[i], lowY, 0.075f);
-        hand(lowX[i], lowY, lowAngles[i], 0.08f, style.needle);
+        roundGauge(lowX[i], lowY, 0.048f);
+        hand(lowX[i], lowY, lowAngles[i], 0.07f, style.needle);
     }
     auto lamp = [&](float x, bool on, Vec3 hot)
     {

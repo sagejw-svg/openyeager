@@ -82,6 +82,10 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.1 The instrument rows no longer overlap, and the windscreen bow
+  meets the glareshield. Gauges are labeled. The sight is a glass reticle.
+  Clouds are stacked puffs, guns flash at the muzzle, and a damaged bandit
+  smokes sooner. Prop and jet tones add a lower harmonic and a sharper gun.
 - [x] v0.6.0 Modern nose view is one screen-space cockpit, not a second panel
   on the horizon. Gauges are round on a widescreen, with a glareshield, canopy
   bars, and a gunsight. The sky keeps its gradient, sun, and clouds instead of

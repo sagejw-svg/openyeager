@@ -1118,6 +1118,33 @@ int runGame(const GameConfig& config)
             frame.hud.push_back(hud);
             y += 20.f;
         };
+        if (!classic && cameraMode == 2)
+        {
+            auto caption = [&](const char* text, float ndcX, float ndcY, float r, float g, float b)
+            {
+                HudLine mark;
+                mark.text = text;
+                mark.x = (ndcX * 0.5f + 0.5f) * static_cast<float>(pixelsW) - measureText(text, scale) * 0.5f;
+                mark.y = (1.f - (ndcY * 0.5f + 0.5f)) * static_cast<float>(pixelsH);
+                mark.r = r;
+                mark.g = g;
+                mark.b = b;
+                frame.hud.push_back(mark);
+            };
+            caption("IAS", -0.72f, -0.56f, 0.95f, 0.9f, 0.7f);
+            caption("ALT", -0.42f, -0.56f, 0.95f, 0.9f, 0.7f);
+            caption("HDG", 0.42f, -0.56f, 0.95f, 0.9f, 0.7f);
+            caption("TURN", 0.72f, -0.56f, 0.95f, 0.9f, 0.7f);
+            caption("VSI", -0.72f, -0.78f, 0.9f, 0.86f, 0.65f);
+            caption("RPM", -0.42f, -0.78f, 0.9f, 0.86f, 0.65f);
+            caption("G", 0.f, -0.78f, 0.9f, 0.86f, 0.65f);
+            caption("FUEL", 0.42f, -0.78f, 0.9f, 0.86f, 0.65f);
+            caption("AMMO", 0.72f, -0.78f, 0.9f, 0.86f, 0.65f);
+            caption("STALL", -0.22f, -0.50f, state.stalled ? 1.f : 0.45f, state.stalled ? 0.25f : 0.4f, 0.3f);
+            caption("DMG", -0.08f, -0.50f, state.gLoad > 7.5f ? 1.f : 0.45f, 0.7f, 0.2f);
+            bool lowFuel = state.fuel < 0.15f;
+            caption("BINGO", 0.08f, -0.50f, lowFuel ? 1.f : 0.45f, lowFuel ? 0.75f : 0.4f, 0.2f);
+        }
         auto labeled = [](const char* name, const std::string& value)
         {
             std::string label = name;
