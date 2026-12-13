@@ -129,6 +129,8 @@ AircraftDef craftWithDamage(const AircraftDef& craft, float hp)
     hurt.pitchAuthority *= keep;
     hurt.rollAuthority *= keep;
     hurt.yawAuthority *= keep;
+    // A damaged airframe is draggier, so it will not hold the same speed.
+    hurt.cd0 *= 1.f + 2.2f * (1.f - health);
     return hurt;
 }
 

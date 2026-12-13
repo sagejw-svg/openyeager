@@ -496,6 +496,24 @@ void testFormatsAndFight()
         CHECK(onWing < 160.f);
         CHECK(onWing < toPlayer);
     }
+
+    yeager::AircraftDef arrow = yeager::builtinArrow();
+    yeager::Skirmish clean = yeager::makeRangeDrill(arrow);
+    yeager::Skirmish holed = clean;
+    holed.playerHp = 25.f;
+    clean.banditAmmo = 0;
+    holed.banditAmmo = 0;
+    clean.bandit.position = yeager::Vec3(4000.f, 600.f, 0.f);
+    holed.bandit.position = clean.bandit.position;
+    yeager::PilotInput wide;
+    wide.throttleAbsolute = true;
+    wide.throttle = 1.f;
+    for (int i = 0; i < 180; ++i)
+    {
+        yeager::stepSkirmish(clean, wide, 1.f / 60.f);
+        yeager::stepSkirmish(holed, wide, 1.f / 60.f);
+    }
+    CHECK(yeager::length(holed.player.velocity) < yeager::length(clean.player.velocity) - 4.f);
     yeager::FlightState slow = yeager::makeStartState(mustang);
     slow.position.y = 400.f;
     slow.velocity = yeager::Vec3(30.f, 0.f, 0.f);

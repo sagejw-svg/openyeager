@@ -82,6 +82,8 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.5.15 Hits also add drag. A damaged airplane will not hold the speed
+  it had when it was clean, even with the throttle wide open.
 - [x] v0.5.0 Original synthesized sound (prop or jet, wind, guns, hits,
   explosion, stall horn, warning tone). F6/F7 volume, F8 mute. `.DRV` driver
   code in the libraries is documented and not executed. See
