@@ -5,18 +5,38 @@ recording from Chuck Yeager's Air Combat.
 
 ## What you hear
 
-SDL3 opens one mono float stream at 22050 Hz. A software mixer fills it.
+SDL3 opens a stereo float stream at 48000 Hz. The device callback mixes
+from the latest flight state. One-shot flags (gun, hit, explosion, missile,
+click) stay latched until that callback consumes them, so a full queue does
+not drop the shot. Samples pass a one-pole DC blocker and a tanh limiter.
+Linux builds enable the ALSA, PulseAudio, and PipeWire backends.
+
+Each tone has its own phase accumulator. A prop is a crank fundamental, a
+V-12 firing rate (`rpm * 6`), a four-blade pass (`rpm * 4`), and an exhaust
+crackle. Throttle and G change the load. Chopping the throttle pops. A jet
+is a low-passed roar plus compressor and turbine whines on separate phases,
+with spool lag and an afterburner rumble above 82 percent throttle. Wind is
+band-passed noise scaled with airspeed squared, plus angle-of-attack buffet
+and a stall rumble. The nose cockpit low-passes that bed; chase view leaves
+it brighter.
+
+Guns are a transient per round: about 13 per second for the .50 cal battery,
+about 8 per second and lower for a cannon. A hit on the bandit is a short
+ping. An explosion is a crack plus a low boom, quieter and later with
+distance. Another airplane is panned and Doppler-shifted from its bearing
+and closing speed. The warning tone is a fixed 880 Hz beep. A menu click is
+a short 1.8 kHz tick. None of this is a sample from the 1991 game.
 
 | Sound | What drives it |
 | --- | --- |
-| Engine | World War II is a prop pulse. Korea and Vietnam are a jet whine. Pitch follows throttle and airspeed. |
-| Wind | Noise grows with indicated airspeed. |
-| Guns | A short noise burst. Prop guns are longer and lower. Jet guns are shorter. |
-| Hit | A thump when your airplane takes damage. |
-| Explosion | Noise burst when a target is destroyed. |
-| Stall horn | While the flight model reports a stall. |
-| Warning tone | While G, fuel, or ammo is past its lamp threshold. |
-| Click | Reserved for UI; the mixer accepts the flag. |
+| Engine | A prop is crank, firing, and blade-pass. A jet is roar plus two whines. |
+| Wind | Band-passed noise grows with airspeed squared, G, and angle of attack. |
+| Guns | One transient per round, about 13/s for .50 cal and 8/s for cannon. |
+| Hit | A thud when you are hit, and a ping when your rounds hit the bandit. |
+| Explosion | A crack plus a low boom, delayed and quieter with distance. |
+| Stall | Extra rumble while the flight model reports a stall. |
+| Warning tone | A fixed 880 Hz beep while G, fuel, or ammo is past its lamp. |
+| Click | A short tick when the stick menu opens or closes. |
 
 Fuel burns slowly with throttle. An empty tank forces throttle to zero, so the
 engine note drops with it.

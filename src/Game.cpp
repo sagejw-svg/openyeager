@@ -247,7 +247,10 @@ int runGame(const GameConfig& config)
     int buildPilot = 0;
     bool missilePulse = false;
     float prevPlayerHp = 100.f;
+    float prevBanditHp = 100.f;
     int prevAmmo = 200;
+    int prevBanditAmmo = 200;
+    int prevMissiles = 99;
     bool prevWon = false;
     CampaignTally campaign;
     std::string campaignError;
@@ -372,6 +375,7 @@ int runGame(const GameConfig& config)
     Vec3 eye;
     Vec3 target;
     Vec3 up;
+    FlightState prevState = state;
     cameraPose(state, 0, eye, target, up);
     int cameraMode = config.camera % 3;
     bool paused = false;
@@ -636,6 +640,7 @@ int runGame(const GameConfig& config)
             }
             else
             {
+                paused = false;
                 std::string saveError;
                 if (!input.saveStickConfig(saveError))
                 {
@@ -685,14 +690,14 @@ int runGame(const GameConfig& config)
                 {
                     tune.index += 1;
                 }
-                int limit = std::max(0, input.stickAxisCount());
                 if (tune.index < -1)
                 {
                     tune.index = -1;
                 }
-                if (tune.index >= limit)
+                const int axes = input.stickAxisCount();
+                if (axes > 0 && tune.index >= axes)
                 {
-                    tune.index = limit - 1;
+                    tune.index = axes - 1;
                 }
                 if (pressed(SDL_SCANCODE_I))
                 {
@@ -942,6 +947,7 @@ int runGame(const GameConfig& config)
             {
                 if (!paused)
                 {
+                    prevState = state;
                     simulate(static_cast<float>(step));
                 }
                 accumulator -= step;
@@ -949,11 +955,39 @@ int runGame(const GameConfig& config)
             }
         }
 
+        float alpha = 1.f;
+        if (config.screenshotPath.empty() && step > 0.0)
+        {
+            alpha = clampf(static_cast<float>(accumulator / step), 0.f, 1.f);
+        }
+        FlightState shown = state;
+        shown.position = prevState.position * (1.f - alpha) + state.position * alpha;
+        float qDot = prevState.orientation.w * state.orientation.w + prevState.orientation.x * state.orientation.x +
+                     prevState.orientation.y * state.orientation.y + prevState.orientation.z * state.orientation.z;
+        Quat newer = state.orientation;
+        if (qDot < 0.f)
+        {
+            newer = newer * -1.f;
+            qDot = -qDot;
+        }
+        if (qDot > 0.9995f)
+        {
+            shown.orientation = (prevState.orientation * (1.f - alpha) + newer * alpha).normalized();
+        }
+        else
+        {
+            float theta = std::acos(clampf(qDot, -1.f, 1.f));
+            float s = std::sin(theta);
+            float w0 = std::sin((1.f - alpha) * theta) / s;
+            float w1 = std::sin(alpha * theta) / s;
+            shown.orientation = (prevState.orientation * w0 + newer * w1).normalized();
+        }
         Vec3 desiredEye;
         Vec3 desiredTarget;
         Vec3 desiredUp;
-        cameraPose(state, cameraMode, desiredEye, desiredTarget, desiredUp);
-        if (frameIndex == 0)
+        cameraPose(shown, cameraMode, desiredEye, desiredTarget, desiredUp);
+        const bool rigidNose = cameraMode == 2;
+        if (frameIndex == 0 || rigidNose)
         {
             eye = desiredEye;
             target = desiredTarget;
@@ -961,9 +995,16 @@ int runGame(const GameConfig& config)
         }
         else
         {
-            float blend = 1.f - std::exp(-8.f * static_cast<float>(step));
-            eye = eye + (desiredEye - eye) * blend;
-            target = target + (desiredTarget - target) * blend;
+            Quat body = shown.orientation.conjugate();
+            Vec3 holdEye = body.rotate(eye - shown.position);
+            Vec3 holdTarget = body.rotate(target - shown.position);
+            Vec3 wantEye = body.rotate(desiredEye - shown.position);
+            Vec3 wantTarget = body.rotate(desiredTarget - shown.position);
+            float blend = 1.f - std::exp(-6.f * static_cast<float>(shownDt));
+            holdEye = holdEye + (wantEye - holdEye) * blend;
+            holdTarget = holdTarget + (wantTarget - holdTarget) * blend;
+            eye = shown.position + shown.orientation.rotate(holdEye);
+            target = shown.position + shown.orientation.rotate(holdTarget);
             up = normalize(up + (desiredUp - up) * blend);
         }
 
@@ -1058,16 +1099,57 @@ int runGame(const GameConfig& config)
         sound.era = era;
         sound.throttle = state.throttle;
         sound.airspeedMps = state.indicatedMps;
+        sound.gLoad = state.gLoad;
+        sound.alphaRad = state.alphaRad;
+        sound.cockpit = !classic && cameraMode == 2;
+        sound.trigger = pilot.fire;
         sound.stall = state.stalled;
         sound.gun = fight.active && fight.playerAmmo < prevAmmo;
         sound.hit = fight.active && fight.playerHp < prevPlayerHp - 0.5f;
+        sound.hitConfirm = fight.active && fight.banditHp < prevBanditHp - 0.5f;
         sound.explosion = fight.won && !prevWon;
+        sound.missile = fight.active && fight.missilesLeft < prevMissiles;
         sound.warnG = state.gLoad > 7.5f;
         sound.warnFuel = state.fuel < 0.15f;
         sound.warnAmmo = fight.active && fight.ammoMax > 0 && fight.playerAmmo * 5 < fight.ammoMax;
+        sound.click = input.stickSetupEdge();
+        if (fight.active && fight.banditHp > 0.f)
+        {
+            Vec3 toBandit = fight.bandit.position - state.position;
+            float dist = length(toBandit);
+            sound.otherDistance = dist;
+            if (dist > 1.f)
+            {
+                Vec3 hat = toBandit / dist;
+                Vec3 body = state.orientation.conjugate().rotate(hat);
+                sound.otherPan = clampf(body.z, -1.f, 1.f);
+                sound.otherRadial = dot(state.velocity - fight.bandit.velocity, hat);
+            }
+            sound.enemyGun = fight.banditAmmo < prevBanditAmmo;
+        }
+        if (fight.active)
+        {
+            if (sound.explosion)
+            {
+                sound.boomDistance = sound.otherDistance > 0.f ? sound.otherDistance : 80.f;
+            }
+        }
+        if (!fight.active && state.impactMps > 40.f)
+        {
+            controllerToast = "Terrain strike";
+            controllerToastLeft = 2.f;
+            if (state.impactMps > 80.f)
+            {
+                state = makeStartState(aircraft);
+                prevState = state;
+            }
+        }
         audio.submit(sound);
         prevPlayerHp = fight.playerHp;
+        prevBanditHp = fight.banditHp;
         prevAmmo = fight.playerAmmo;
+        prevBanditAmmo = fight.banditAmmo;
+        prevMissiles = fight.missilesLeft;
         prevWon = fight.won;
         const bool finished = fight.active && (fight.won || (fight.lost && !fight.won));
         if (finished && !outcomeNoted)
@@ -1135,15 +1217,19 @@ int runGame(const GameConfig& config)
             caption("ALT", -0.42f, -0.56f, 0.95f, 0.9f, 0.7f);
             caption("HDG", 0.42f, -0.56f, 0.95f, 0.9f, 0.7f);
             caption("TURN", 0.72f, -0.56f, 0.95f, 0.9f, 0.7f);
-            caption("VSI", -0.72f, -0.78f, 0.9f, 0.86f, 0.65f);
-            caption("RPM", -0.42f, -0.78f, 0.9f, 0.86f, 0.65f);
-            caption("G", 0.f, -0.78f, 0.9f, 0.86f, 0.65f);
-            caption("FUEL", 0.42f, -0.78f, 0.9f, 0.86f, 0.65f);
-            caption("AMMO", 0.72f, -0.78f, 0.9f, 0.86f, 0.65f);
-            caption("STALL", -0.22f, -0.50f, state.stalled ? 1.f : 0.45f, state.stalled ? 0.25f : 0.4f, 0.3f);
-            caption("DMG", -0.08f, -0.50f, state.gLoad > 7.5f ? 1.f : 0.45f, 0.7f, 0.2f);
+            caption("VSI", -0.72f, -0.76f, 0.9f, 0.86f, 0.65f);
+            caption("RPM", -0.42f, -0.76f, 0.9f, 0.86f, 0.65f);
+            caption("G", 0.f, -0.76f, 0.9f, 0.86f, 0.65f);
+            caption("FUEL", 0.42f, -0.76f, 0.9f, 0.86f, 0.65f);
+            caption("AMMO", 0.72f, -0.76f, 0.9f, 0.86f, 0.65f);
             bool lowFuel = state.fuel < 0.15f;
-            caption("BINGO", 0.08f, -0.50f, lowFuel ? 1.f : 0.45f, lowFuel ? 0.75f : 0.4f, 0.2f);
+            bool lowAmmo = fight.active && fight.ammoMax > 0 && fight.playerAmmo * 5 < fight.ammoMax;
+            bool damaged = fight.active && fight.playerHp < 80.f;
+            caption("STALL", -0.30f, -0.50f, state.stalled ? 1.f : 0.45f, state.stalled ? 0.25f : 0.4f, 0.3f);
+            caption("G", -0.16f, -0.50f, state.gLoad > 7.5f ? 1.f : 0.55f, state.gLoad > 7.5f ? 0.75f : 0.5f, 0.2f);
+            caption("FUEL", -0.02f, -0.50f, lowFuel ? 1.f : 0.45f, lowFuel ? 0.75f : 0.4f, 0.2f);
+            caption("AMMO", 0.14f, -0.50f, lowAmmo ? 1.f : 0.45f, lowAmmo ? 0.3f : 0.4f, 0.25f);
+            caption("DMG", 0.28f, -0.50f, damaged ? 1.f : 0.35f, damaged ? 0.35f : 0.32f, 0.28f);
         }
         auto labeled = [](const char* name, const std::string& value)
         {
@@ -1358,8 +1444,9 @@ int runGame(const GameConfig& config)
         }
         HudLine bottom;
         bottom.text = hint;
-        bottom.x = 24.f;
-        bottom.y = static_cast<float>(pixelsH) - 36.f;
+        const bool nosePanel = !classic && cameraMode == 2;
+        bottom.x = nosePanel ? static_cast<float>(pixelsW) - measureText(hint, scale) - 24.f : 24.f;
+        bottom.y = nosePanel ? 46.f : static_cast<float>(pixelsH) - 36.f;
         bottom.r = 0.82f;
         bottom.g = 0.84f;
         bottom.b = 0.78f;
@@ -1368,8 +1455,8 @@ int runGame(const GameConfig& config)
         {
             HudLine pad;
             pad.text = "PAD " + input.padName();
-            pad.x = 24.f;
-            pad.y = static_cast<float>(pixelsH) - 58.f;
+            pad.x = nosePanel ? bottom.x : 24.f;
+            pad.y = nosePanel ? 68.f : static_cast<float>(pixelsH) - 58.f;
             pad.r = 0.62f;
             pad.g = 0.70f;
             pad.b = 0.62f;

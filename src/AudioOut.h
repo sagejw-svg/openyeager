@@ -3,13 +3,22 @@
 
 #include "Audio.h"
 
+#include <SDL3/SDL.h>
+
 #include <string>
+
+namespace yeager
+{
+void SDLCALL audioStreamFeed(void* userdata, SDL_AudioStream* stream, int additional, int total);
+}
 
 namespace yeager
 {
 
 class AudioOut
 {
+    friend void SDLCALL audioStreamFeed(void* userdata, SDL_AudioStream* stream, int additional, int total);
+
 public:
     AudioOut();
     ~AudioOut();

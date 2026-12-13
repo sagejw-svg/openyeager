@@ -88,14 +88,18 @@ void fire(Skirmish& skirmish, const FlightState& state, int owner)
     bolt.owner = owner;
     bolt.kind = 0;
     skirmish.bolts.push_back(bolt);
-    Fx flash;
-    flash.kind = 0;
-    flash.position = state.position + forward * 4.5f;
-    flash.color = Vec3(1.f, 0.92f, 0.45f);
-    flash.life = 0.05f;
-    flash.maxLife = 0.05f;
-    flash.size = 1.6f;
-    skirmish.effects.push_back(flash);
+    Vec3 right = state.orientation.rotate(Vec3(0.f, 0.f, 1.f));
+    for (float side : {-1.6f, 1.6f})
+    {
+        Fx flash;
+        flash.kind = 0;
+        flash.position = state.position + forward * 3.2f + right * side;
+        flash.color = Vec3(1.f, 0.92f, 0.45f);
+        flash.life = 0.04f;
+        flash.maxLife = 0.04f;
+        flash.size = 0.28f;
+        skirmish.effects.push_back(flash);
+    }
 }
 
 void launchMissile(Skirmish& skirmish, const FlightState& state, int owner)
@@ -174,6 +178,20 @@ PilotInput pursue(const FlightState& self, const FlightState& target, float dt, 
     }
     (void)dt;
     return input;
+}
+
+float bankMatchStick(const FlightState& self, const FlightState& lead)
+{
+    float error = bankDegrees(lead) - bankDegrees(self);
+    if (error > 180.f)
+    {
+        error -= 360.f;
+    }
+    if (error < -180.f)
+    {
+        error += 360.f;
+    }
+    return clampf(error / 35.f, -1.f, 1.f);
 }
 
 Mesh wireFor(const std::vector<LibArchive>& libraries, const std::string& basename, float size)
@@ -690,6 +708,14 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, Groun
     }
     float playerGround = ground ? ground(skirmish.player.position.x, skirmish.player.position.z) : 0.f;
     stepFlight(skirmish.player, craftWithDamage(skirmish.playerCraft, skirmish.playerHp), pilot, dt, playerGround);
+    if (skirmish.player.impactMps > 25.f)
+    {
+        skirmish.playerHp -= (skirmish.player.impactMps - 12.f) * 2.f;
+        if (skirmish.player.impactMps > 55.f)
+        {
+            skirmish.playerHp = 0.f;
+        }
+    }
 
     PilotInput banditInput;
     if (skirmish.won)
@@ -697,7 +723,7 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, Groun
         banditInput.pitch = -0.6f;
         banditInput.throttleRate = -0.8f;
     }
-    else if (!skirmish.lost)
+    else if (!skirmish.lost && skirmish.banditHp > 0.f)
     {
         banditInput = pursue(skirmish.bandit, skirmish.player, dt, skirmish.era);
         Vec3 offset = skirmish.player.position - skirmish.bandit.position;
@@ -708,12 +734,22 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, Groun
         float alignNeed = skirmish.era <= 0 ? 0.99f : 0.96f;
         banditInput.fire = align > alignNeed && distance < guns && distance > 40.f;
     }
+    else if (skirmish.banditHp <= 0.f)
+    {
+        banditInput.pitch = -0.15f;
+        banditInput.throttleRate = -1.f;
+        banditInput.fire = false;
+    }
     if (skirmish.banditCraft.gLimit > 0.f && skirmish.bandit.gLoad > skirmish.banditCraft.gLimit && banditInput.pitch > 0.f)
     {
         banditInput.pitch *= 0.25f;
     }
     float banditGround = ground ? ground(skirmish.bandit.position.x, skirmish.bandit.position.z) : 0.f;
     stepFlight(skirmish.bandit, craftWithDamage(skirmish.banditCraft, skirmish.banditHp), banditInput, dt, banditGround);
+    if (skirmish.banditHp > 0.f && skirmish.bandit.impactMps > 55.f)
+    {
+        skirmish.banditHp = 0.f;
+    }
 
     skirmish.playerGun -= dt;
     skirmish.banditGun -= dt;
@@ -837,16 +873,7 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, Groun
             {
                 together = 1.f;
             }
-            Vec3 playerRight = skirmish.player.orientation.rotate(Vec3(0.f, 0.f, 1.f));
-            float matchRoll = -playerRight.y / 0.92f;
-            if (matchRoll > 1.f)
-            {
-                matchRoll = 1.f;
-            }
-            if (matchRoll < -1.f)
-            {
-                matchRoll = -1.f;
-            }
+            float matchRoll = bankMatchStick(slot.state, skirmish.player);
             steer.roll = steer.roll * (1.f - together) + matchRoll * together;
             if (together > 0.5f)
             {
@@ -892,22 +919,23 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, Groun
                 {
                     together = 1.f;
                 }
-                Vec3 leadRight = skirmish.bandit.orientation.rotate(Vec3(0.f, 0.f, 1.f));
-                float matchRoll = -leadRight.y / 0.92f;
-                if (matchRoll > 1.f)
-                {
-                    matchRoll = 1.f;
-                }
-                if (matchRoll < -1.f)
-                {
-                    matchRoll = -1.f;
-                }
+                float matchRoll = bankMatchStick(slot.state, skirmish.bandit);
                 steer.roll = steer.roll * (1.f - together) + matchRoll * together;
                 if (together > 0.45f)
                 {
                     steer.throttleAbsolute = true;
                     steer.throttle = skirmish.bandit.throttle;
                 }
+            }
+            Vec3 toPlayer = skirmish.player.position - slot.state.position;
+            float away = length(toPlayer);
+            Vec3 nose = slot.state.orientation.rotate(Vec3(1.f, 0.f, 0.f));
+            if (!skirmish.lost && away > 40.f && away < gunRangeMeters(skirmish.era) && slot.ammo > 0 && slot.gun <= 0.f &&
+                dot(nose, toPlayer / away) > 0.97f)
+            {
+                fire(skirmish, slot.state, 1);
+                slot.gun = 0.2f;
+                slot.ammo -= 1;
             }
             float groundY = ground ? ground(slot.state.position.x, slot.state.position.z) : 0.f;
             stepFlight(slot.state, craftWithDamage(skirmish.banditCraft, slot.hp), steer, dt, groundY);

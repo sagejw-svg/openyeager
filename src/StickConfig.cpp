@@ -214,6 +214,36 @@ Result<StickFile> loadStickFile(const std::filesystem::path& path)
     return Result<StickFile>::success(std::move(file));
 }
 
+bool repairStickFile(StickFile& file)
+{
+    const StickFile builtin = builtinStickFile();
+    bool changed = false;
+    for (StickProfile& profile : file.profiles)
+    {
+        const bool indexBroken = profile.roll.index < -1 || profile.pitch.index < -1 || profile.yaw.index < -1 ||
+                                 profile.throttle.index < -1;
+        const bool allUnbound = profile.roll.index < 0 && profile.pitch.index < 0 && profile.yaw.index < 0 &&
+                                profile.throttle.index < 0;
+        const bool defaultUnbound =
+            profile.roll.index < 0 && (profile.name == "Default" || (profile.matches.size() == 1 && profile.matches[0] == "*"));
+        if (!indexBroken && !allUnbound && !defaultUnbound)
+        {
+            continue;
+        }
+        StickProfile fresh = profileForDevice(builtin, profile.name.empty() ? "Default" : profile.name);
+        if (fresh.roll.index < 0)
+        {
+            fresh = builtin.profiles.front();
+        }
+        profile.roll = fresh.roll;
+        profile.pitch = fresh.pitch;
+        profile.yaw = fresh.yaw;
+        profile.throttle = fresh.throttle;
+        changed = true;
+    }
+    return changed;
+}
+
 bool saveStickFile(const std::filesystem::path& path, const StickFile& file, std::string& error)
 {
     std::ofstream out(path);

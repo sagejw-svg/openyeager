@@ -8,7 +8,7 @@ namespace
 
 constexpr float kSeaLevelRho = 1.225f;
 constexpr float kMaxSpeed = 420.f;
-constexpr float kMaxRate = 3.5f;
+constexpr float kMaxRate = 6.f;
 
 float airDensity(float altitudeM)
 {
@@ -121,6 +121,11 @@ void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInpu
         cl = clStall * (1.f - blend) + 0.30f * clStall * blend;
     }
     float cd = aircraft.cd0 + aircraft.inducedDragK * cl * cl;
+    float loaded = std::fabs(state.gLoad);
+    if (loaded > 1.3f)
+    {
+        cd *= 1.f + 0.12f * (loaded - 1.f);
+    }
     if (cd < 0.001f)
     {
         cd = 0.001f;
@@ -176,33 +181,25 @@ void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInpu
 
     // Right-handed body rates. +X rolls right wing down, +Y yaws nose left, +Z pitches nose up.
     // Rudder input is negated so +yaw still means nose right. See docs/FLIGHT_MODEL.md.
+    // Roll is a rate command. Full stick keeps rolling. It does not hold a bank
+    // or roll the wings back to level when the stick is centered.
     float qFactor = clampf(dynamic / 6000.f, 0.2f, 1.6f);
-    // The roll stick sets a bank instead of rolling without limit. A nimble
-    // fighter, with more roll authority, is allowed a steeper bank than a
-    // heavy jet. Centered, the wings return to level. Pitch and rudder stay
-    // rate commands. The Arrow's roll authority is 7.5, which keeps about 67
-    // degrees. This is not a 1991 turn-rate table.
-    float agility = aircraft.rollAuthority / 7.5f;
-    if (agility < 0.55f)
-    {
-        agility = 0.55f;
-    }
-    if (agility > 1.2f)
-    {
-        agility = 1.2f;
-    }
-    float bankLimit = 0.92f * agility;
-    if (bankLimit > 0.97f)
-    {
-        bankLimit = 0.97f;
-    }
-    float wantRightY = -clampf(input.roll, -1.f, 1.f) * bankLimit;
-    float rollAccel = aircraft.rollAuthority * qFactor * (right.y - wantRightY) - aircraft.rollDamp * state.omega.x -
+    float rollQ = clampf(dynamic / 8000.f, 0.35f, 1.2f);
+    float rollStick = clampf(input.roll, -1.f, 1.f);
+    float rollAccel = rollStick * aircraft.rollAuthority * rollQ - aircraft.rollDamp * state.omega.x -
                       aircraft.dihedral * state.betaRad;
     float yawAccel = -input.yaw * aircraft.yawAuthority * qFactor - aircraft.yawDamp * state.omega.y -
                      aircraft.yawStability * state.betaRad;
+    // Adverse yaw: rolling right pulls the nose left.
+    yawAccel += rollStick * aircraft.yawAuthority * 0.45f * rollQ;
     float pitchAccel = input.pitch * aircraft.pitchAuthority * qFactor - aircraft.pitchDamp * state.omega.z -
                        aircraft.pitchStability * (state.alphaRad - aircraft.alphaTrimRad);
+    if (state.stalled && !state.onGround)
+    {
+        rollAccel *= 0.35f;
+        rollAccel += state.betaRad * 3.5f;
+        yawAccel += state.betaRad * 2.8f;
+    }
 
     state.omega.x = clampf(state.omega.x + rollAccel * dt, -kMaxRate, kMaxRate);
     state.omega.y = clampf(state.omega.y + yawAccel * dt, -kMaxRate, kMaxRate);
@@ -213,10 +210,15 @@ void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInpu
     state.orientation = (state.orientation + delta).normalized();
 
     state.onGround = false;
+    state.impactMps = 0.f;
     float floorY = groundY + aircraft.gearHeightM;
     if (state.position.y < floorY)
     {
         state.position.y = floorY;
+        if (state.velocity.y < -8.f)
+        {
+            state.impactMps = -state.velocity.y;
+        }
         if (state.velocity.y < 0.f)
         {
             state.velocity.y = 0.f;
@@ -256,6 +258,13 @@ float pitchDegrees(const FlightState& state)
 {
     Vec3 forward = state.orientation.rotate(Vec3(1.f, 0.f, 0.f));
     return std::asin(clampf(forward.y, -1.f, 1.f)) * (180.f / kPi);
+}
+
+float bankDegrees(const FlightState& state)
+{
+    Vec3 right = state.orientation.rotate(Vec3(0.f, 0.f, 1.f));
+    Vec3 up = state.orientation.rotate(Vec3(0.f, 1.f, 0.f));
+    return std::atan2(-right.y, up.y) * (180.f / kPi);
 }
 
 } // namespace yeager

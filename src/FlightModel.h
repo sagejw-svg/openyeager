@@ -47,6 +47,8 @@ struct FlightState
     float fuel;
     bool stalled;
     bool onGround;
+    // Downward speed, m/s, cancelled by the ground this step. Zero in the air.
+    float impactMps;
 
     FlightState()
         : throttle(0.f)
@@ -57,6 +59,7 @@ struct FlightState
         , fuel(1.f)
         , stalled(false)
         , onGround(false)
+        , impactMps(0.f)
     {
     }
 };
@@ -68,5 +71,7 @@ void stepFlight(FlightState& state, const AircraftDef& aircraft, const PilotInpu
 
 float headingDegrees(const FlightState& state);
 float pitchDegrees(const FlightState& state);
+// Positive is right wing down, degrees, from the body axes. Wraps at ±180.
+float bankDegrees(const FlightState& state);
 
 } // namespace yeager

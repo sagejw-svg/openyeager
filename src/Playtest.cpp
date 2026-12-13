@@ -2,8 +2,10 @@
 #include "Playtest.h"
 
 #include "Aircraft.h"
+#include "FlightFiles.h"
 #include "FlightModel.h"
 #include "Skirmish.h"
+#include "StickConfig.h"
 
 #include <cmath>
 #include <sstream>
@@ -91,10 +93,15 @@ PlaytestReport runPlaytest()
     float bankStart = headingDegrees(banked);
     PilotInput rollOnly;
     rollOnly.roll = 1.f;
-    rollOnly.pitch = 0.25f;
     rollOnly.throttleAbsolute = true;
     rollOnly.throttle = 0.55f;
-    for (int i = 0; i < 480; ++i)
+    for (int i = 0; i < 40 && std::fabs(bankDegrees(banked)) < 45.f; ++i)
+    {
+        stepFlight(banked, arrow, rollOnly, dt, 0.f);
+    }
+    rollOnly.roll = 0.f;
+    rollOnly.pitch = 0.35f;
+    for (int i = 0; i < 240; ++i)
     {
         stepFlight(banked, arrow, rollOnly, dt, 0.f);
     }
@@ -203,6 +210,108 @@ PlaytestReport runPlaytest()
     if (swapped.playerName != "Fw 190A-8" || swapped.banditName != "P-51D Mustang")
     {
         out << "FAIL plane swap did not put you in the Fw 190\n";
+        report.ok = false;
+    }
+
+    AxisTune fullStick;
+    fullStick.index = 0;
+    fullStick.deadzone = 0.06f;
+    fullStick.curve = 1.5f;
+    const float stickRoll = shapeCenteredAxis(1.f, fullStick);
+    auto rollFor = [&](const char* name, const AircraftDef& craft)
+    {
+        PilotInput hold;
+        hold.throttleAbsolute = true;
+        hold.throttle = 0.6f;
+        FlightState keyed = makeStartState(craft);
+        for (int i = 0; i < 60; ++i)
+        {
+            stepFlight(keyed, craft, hold, dt, 0.f);
+        }
+        PilotInput keys = hold;
+        keys.roll = 1.f;
+        float keyedRoll = 0.f;
+        for (int i = 0; i < 60; ++i)
+        {
+            stepFlight(keyed, craft, keys, dt, 0.f);
+            keyedRoll += keyed.omega.x * dt;
+        }
+        FlightState stuck = makeStartState(craft);
+        for (int i = 0; i < 60; ++i)
+        {
+            stepFlight(stuck, craft, hold, dt, 0.f);
+        }
+        PilotInput joy = hold;
+        joy.roll = stickRoll;
+        float stickSum = 0.f;
+        for (int i = 0; i < 60; ++i)
+        {
+            stepFlight(stuck, craft, joy, dt, 0.f);
+            stickSum += stuck.omega.x * dt;
+        }
+        out << name << " rollKey=" << keyedRoll << " rollStick=" << stickSum << "\n";
+        if (keyedRoll < 0.9f || keyedRoll > 5.5f)
+        {
+            out << "FAIL " << name << " did not roll about a right angle in one second\n";
+            report.ok = false;
+        }
+        if (std::fabs(stickSum - keyedRoll) > 0.45f)
+        {
+            out << "FAIL " << name << " stick roll did not match the keyboard\n";
+            report.ok = false;
+        }
+    };
+    rollFor("Arrow", arrow);
+    for (int i = 0; i < 6; ++i)
+    {
+        rollFor(flyableDisplayName(i), sandboxFlyable(i));
+    }
+
+    Skirmish dive = makeRangeDrill(arrow);
+    dive.player.position = Vec3(0.f, 4.f, 0.f);
+    dive.player.velocity = Vec3(40.f, -196.f, 0.f);
+    PilotInput falling;
+    falling.throttleAbsolute = true;
+    falling.throttle = 0.2f;
+    stepSkirmish(dive, falling, dt, nullptr);
+    out << "crash hp=" << dive.playerHp << " impact=" << dive.player.impactMps << "\n";
+    if (dive.playerHp > 1.f)
+    {
+        out << "FAIL a 196 m/s sink did not crash\n";
+        report.ok = false;
+    }
+
+    Skirmish dead = makeRangeDrill(arrow);
+    dead.banditHp = 0.f;
+    dead.bandit.position = Vec3(0.f, 400.f, 0.f);
+    dead.bandit.orientation = Quat::identity();
+    dead.player.position = Vec3(120.f, 400.f, 0.f);
+    const int deadAmmo = dead.banditAmmo;
+    PilotInput idleLead;
+    idleLead.throttleAbsolute = true;
+    idleLead.throttle = 0.4f;
+    for (int i = 0; i < 30; ++i)
+    {
+        stepSkirmish(dead, idleLead, dt, nullptr);
+    }
+    if (dead.banditAmmo != deadAmmo)
+    {
+        out << "FAIL a dead lead kept shooting\n";
+        report.ok = false;
+    }
+
+    Skirmish wing = makeCustomFight(arrow, 0, 3);
+    FormationSlot& foe = wing.formation.back();
+    foe.state.position = Vec3(0.f, 500.f, 0.f);
+    foe.state.orientation = Quat::identity();
+    foe.state.velocity = Vec3(120.f, 0.f, 0.f);
+    wing.player.position = Vec3(160.f, 500.f, 0.f);
+    wing.player.velocity = Vec3(120.f, 0.f, 0.f);
+    const int foeAmmo = foe.ammo;
+    stepSkirmish(wing, idleLead, dt, nullptr);
+    if (wing.formation.back().ammo >= foeAmmo)
+    {
+        out << "FAIL the extra hostile did not shoot\n";
         report.ok = false;
     }
 

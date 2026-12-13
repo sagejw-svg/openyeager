@@ -44,15 +44,27 @@ Control accelerations scale with dynamic pressure, with a floor so the stick
 still does something at low speed. Each axis has a damping term. Pitch also
 springs toward `alpha_trim_deg`, which is what holds the hands-off attitude.
 Yaw springs toward zero sideslip. Dihedral rolls against sideslip. The roll
-stick sets a bank. Full deflection on the Arrow is about 67 degrees. A plane
-with more roll authority may bank up to about 76 degrees, and a heavy one
-with less authority is held nearer 45. The tilted lift turns the flight path.
-Centered, the wings roll back to level. It is still not a turn-rate table
-from 1991, and it is not an aileron-rate model.
+stick commands a roll rate and keeps rolling while it is held. It does not
+capture a bank or level the wings when the stick returns to center. Adverse
+yaw from a roll is a fraction of the rudder authority, nose away from the
+roll. A stall cuts roll authority and adds a departure with sideslip.
 
-The ground is the plane `y = 0`. The origin is held at `gear_height_m`,
-downward speed is cancelled, and rolling resistance slows the horizontal
-velocity. There is no runway friction model beyond that, and no gear animation.
+Published ballpark rates, used as the steady roll at `rollQ = 1` (about 115
+m/s at sea level), are: P-51D 95 deg/s, Fw 190A-8 150 deg/s, F-86E 170 deg/s,
+MiG-15 160 deg/s, F-4E 210 deg/s, MiG-21MF 230 deg/s. Those sit in the ranges
+quoted in public pilot notes and type summaries (P-51 near 90–100 deg/s, the
+Fw 190 well above that, jets faster). They are not a 1991 turn-rate table.
+`roll_authority / roll_damp` is that rate in radians per second. Dynamic
+pressure scales it between 0.35 and 1.2. Pulling G adds induced drag so a
+hard turn bleeds energy.
+
+A sink faster than about 8 m/s into the ground is recorded as `impactMps`.
+In a fight, more than 55 m/s destroys the airplane. 196 m/s is a crash.
+
+The ground is the plane `y = groundY` plus `gear_height_m`. Downward speed
+is cancelled, and rolling resistance slows the horizontal velocity. A hard
+impact is `impactMps`, and a fight treats a fast sink as a crash. There is
+no gear animation.
 
 ## Integration
 

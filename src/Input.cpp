@@ -85,6 +85,15 @@ void Input::loadStickConfig(const std::filesystem::path& path)
         return;
     }
     m_sticks = std::move(loaded.value);
+    if (repairStickFile(m_sticks))
+    {
+        std::cout << "Stick config had unbound flight axes. Restored the built-in mapping.\n";
+        std::string saveError;
+        if (!saveStickFile(path, m_sticks, saveError))
+        {
+            std::cout << saveError << "\n";
+        }
+    }
     m_profile = profileForDevice(m_sticks, m_stickName);
     std::cout << "Stick config: " << pathToUtf8(path) << "\n";
 }

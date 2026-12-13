@@ -439,7 +439,7 @@ void testFormatsAndFight()
     yeager::Skirmish paired = yeager::makeCustomFight(yeager::builtinArrow(), 0, 2);
     yeager::PilotInput bank;
     bank.roll = 1.f;
-    bank.pitch = 0.2f;
+    bank.pitch = 0.15f;
     bank.throttleAbsolute = true;
     bank.throttle = 0.7f;
     bool wingman = false;
@@ -451,14 +451,19 @@ void testFormatsAndFight()
         }
     }
     CHECK(wingman);
-    for (int i = 0; i < 240; ++i)
+    for (int i = 0; i < 25; ++i)
     {
         yeager::stepSkirmish(paired, bank, 1.f / 60.f);
     }
-    yeager::Vec3 leadRight = paired.player.orientation.rotate(yeager::Vec3(0.f, 0.f, 1.f));
-    yeager::Vec3 wingRight = paired.formation[0].state.orientation.rotate(yeager::Vec3(0.f, 0.f, 1.f));
-    CHECK(leadRight.y < -0.25f);
-    CHECK(wingRight.y < -0.15f);
+    bank.roll = 0.f;
+    for (int i = 0; i < 180; ++i)
+    {
+        yeager::stepSkirmish(paired, bank, 1.f / 60.f);
+    }
+    float leadBank = yeager::bankDegrees(paired.player);
+    float wingBank = yeager::bankDegrees(paired.formation[0].state);
+    CHECK(leadBank > 15.f);
+    CHECK(wingBank > 8.f);
 
     yeager::Skirmish element = yeager::makeCustomFight(yeager::builtinArrow(), 0, 3);
     element.player.position = yeager::Vec3(0.f, 800.f, 2500.f);
@@ -734,6 +739,18 @@ void testFormatsAndFight()
         CHECK(std::fabs(loaded.value.profiles[0].roll.deadzone - 0.12f) < 0.001f);
         CHECK(loaded.value.profiles[0].throttle.invert);
     }
+    yeager::StickFile broken;
+    yeager::StickProfile unbound;
+    unbound.name = "Default";
+    unbound.matches.push_back("*");
+    unbound.roll.index = -1;
+    unbound.pitch.index = -1;
+    unbound.yaw.index = -1;
+    unbound.throttle.index = -1;
+    broken.profiles.push_back(unbound);
+    CHECK(yeager::repairStickFile(broken));
+    CHECK(broken.profiles[0].roll.index == 0);
+    CHECK(broken.profiles[0].pitch.index == 1);
     std::filesystem::remove(cfg);
 
     yeager::FlightState powered = yeager::makeStartState(yeager::builtinArrow());

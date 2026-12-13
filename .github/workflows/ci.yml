@@ -15,7 +15,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build pkg-config \
             libgl1-mesa-dev libx11-dev libxext-dev libxrandr-dev \
-            libxcursor-dev libxi-dev libxfixes-dev libxrender-dev
+            libxcursor-dev libxi-dev libxfixes-dev libxrender-dev \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - name: Build

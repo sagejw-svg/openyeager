@@ -82,6 +82,11 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.2 Roll is a rate again, so full stick keeps rolling on the keyboard
+  and on a stick. A stick file with every axis unbound is restored. The nose
+  camera is rigid and chase smoothing uses frame time. A fast sink crashes.
+  A dead lead stops fighting, and extra hostiles shoot. Sound is 48 kHz
+  stereo with separate engine phases, a wind bed, and latched one-shots.
 - [x] v0.6.1 The instrument rows no longer overlap, and the windscreen bow
   meets the glareshield. Gauges are labeled. The sight is a glass reticle.
   Clouds are stacked puffs, guns flash at the muzzle, and a damaged bandit

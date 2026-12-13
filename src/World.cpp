@@ -703,7 +703,7 @@ Mesh makeGaugeOverlay(Era era, const FlightState& state, int ammo, int ammoMax, 
     disc(xs[3] + reading.slip * 0.03f * sx, rowY - 0.04f, 0.010f, Vec3(0.95f, 0.95f, 0.9f));
 
     float lowX[] = {-0.72f, -0.42f, 0.f, 0.42f, 0.72f};
-    float lowY = -0.86f;
+    float lowY = -0.84f;
     float lowAngles[] = {
         reading.vsFrac * 1.4f,
         -2.2f + reading.rpmFrac * 4.4f,
@@ -713,7 +713,7 @@ Mesh makeGaugeOverlay(Era era, const FlightState& state, int ammo, int ammoMax, 
     };
     for (int i = 0; i < 5; ++i)
     {
-        roundGauge(lowX[i], lowY, 0.048f);
+        roundGauge(lowX[i], lowY, 0.042f);
         hand(lowX[i], lowY, lowAngles[i], 0.07f, style.needle);
     }
     auto lamp = [&](float x, bool on, Vec3 hot)

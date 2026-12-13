@@ -97,8 +97,12 @@ AircraftDef sizeSandbox(const FlightCard& card)
     float rate = static_cast<float>(card.controlRate) / 18.f;
     rate = clampf(rate, 0.45f, 2.4f);
     def.pitchAuthority = 4.5f * rate;
-    def.rollAuthority = 7.5f * rate;
     def.yawAuthority = 2.0f * rate;
+    // A control rate of 18 is about 90 deg/s at rollQ = 1. Jets are quicker.
+    // The six sandbox types replace this with published roll rates.
+    def.rollDamp = 5.5f;
+    float degPerSec = 90.f * rate * (card.jet ? 1.6f : 1.f);
+    def.rollAuthority = (degPerSec * kPi / 180.f) * def.rollDamp;
     def.gLimit = static_cast<float>(card.gMax > 0 ? card.gMax : 7);
     def.stallSpeedMps = stall;
     def.fuelBurn = card.jet ? 2.4f : 1.f;
@@ -177,6 +181,12 @@ AircraftDef sandboxFlyable(int index)
     card.note = "Published public figures, not the install and not the 1991 tables.";
     AircraftDef def = sizeSandbox(card);
     def.description = card.note;
+    // Combat roll rates in the range published for these types, degrees per second.
+    // P-51D about 90-100, Fw 190A about 140-160, early jets higher, the F-4 and
+    // MiG-21 quicker still. Steady rate is authority / rollDamp at rollQ = 1.
+    static const float kRollDeg[6] = {95.f, 150.f, 170.f, 160.f, 210.f, 230.f};
+    def.rollDamp = 5.5f;
+    def.rollAuthority = (kRollDeg[index] * kPi / 180.f) * def.rollDamp;
     return def;
 }
 

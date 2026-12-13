@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Aircraft.h"
+#include "Audio.h"
 #include "Playtest.h"
 #include "DataFolderDialog.h"
 #include "FlightModel.h"
@@ -218,6 +219,22 @@ int main(int argc, char** argv)
                 return 1;
             }
             config.screenshotFrame = std::stoi(value);
+        }
+        else if (arg == "--audio-demo")
+        {
+            std::string value;
+            if (!takeValue(argc, argv, i, "--audio-demo", value))
+            {
+                return 1;
+            }
+            std::string demoError;
+            if (!yeager::writeAudioDemos(yeager::pathFromUtf8(value), demoError))
+            {
+                std::cerr << demoError << "\n";
+                return 1;
+            }
+            std::cout << "Wrote audio demos to " << value << "\n";
+            return 0;
         }
         else if (arg == "--seconds")
         {

@@ -56,6 +56,10 @@ struct StickFile
 
 StickFile builtinStickFile();
 Result<StickFile> loadStickFile(const std::filesystem::path& path);
+// Restores axes when a profile was saved with every axis unbound. That is what
+// the stick menu used to write when no device was connected. Returns true if
+// it changed the file.
+bool repairStickFile(StickFile& file);
 bool saveStickFile(const std::filesystem::path& path, const StickFile& file, std::string& error);
 StickProfile profileForDevice(const StickFile& file, const std::string& deviceName);
 
