@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Mesh.h"
 
+#include <cmath>
+
 namespace yeager
 {
 namespace
@@ -214,6 +216,66 @@ Mesh makeScenery()
     mesh.addBoxPainted(Vec3(-20.f, 0.1f, 48.f), Vec3(8.f, 16.f, 68.f), tower, tower, tower);
     mesh.addBox(Vec3(-18.f, 16.f, 50.f), Vec3(6.f, 22.f, 66.f), glass);
     mesh.addBoxPainted(Vec3(40.f, 0.1f, -110.f), Vec3(130.f, 9.f, -55.f), roof, concrete, concrete);
+    return mesh;
+}
+
+Mesh makeEngineVisual(Vec3 position, Quat orientation, float throttle, bool jet, float timeSeconds)
+{
+    Mesh mesh;
+    Vec3 forward = orientation.rotate(Vec3(1.f, 0.f, 0.f));
+    Vec3 up = orientation.rotate(Vec3(0.f, 1.f, 0.f));
+    Vec3 right = orientation.rotate(Vec3(0.f, 0.f, 1.f));
+    if (length(forward) < 0.5f)
+    {
+        return mesh;
+    }
+    if (jet)
+    {
+        if (throttle < 0.45f)
+        {
+            return mesh;
+        }
+        float flicker = 0.85f + 0.15f * std::sin(timeSeconds * 47.f + position.x);
+        float lengthM = (1.4f + throttle * 6.5f) * flicker;
+        float radius = 0.28f + throttle * 0.55f;
+        Vec3 root = position - forward * 4.7f;
+        Vec3 tip = root - forward * lengthM;
+        Vec3 hot(1.f, 0.92f, 0.45f);
+        Vec3 flame(1.f, 0.42f, 0.08f);
+        const int slices = 7;
+        for (int i = 0; i < slices; ++i)
+        {
+            float a0 = (static_cast<float>(i) / slices) * 2.f * kPi + timeSeconds * 6.f;
+            float a1 = (static_cast<float>(i + 1) / slices) * 2.f * kPi + timeSeconds * 6.f;
+            Vec3 s0 = right * std::cos(a0) + up * std::sin(a0);
+            Vec3 s1 = right * std::cos(a1) + up * std::sin(a1);
+            mesh.quad(root + s0 * 0.22f, root + s1 * 0.22f, tip + s1 * radius, tip + s0 * radius, flame, up, 0.55f);
+            mesh.quad(root, root, tip + s1 * radius * 0.35f, tip + s0 * radius * 0.35f, hot, up, 0.8f);
+        }
+        return mesh;
+    }
+
+    Vec3 hub = position + forward * 6.25f;
+    float spin = timeSeconds * (16.f + throttle * 62.f);
+    Vec3 haze(0.62f, 0.60f, 0.52f);
+    const int wedges = 14;
+    for (int i = 0; i < wedges; ++i)
+    {
+        float a0 = spin + (static_cast<float>(i) / wedges) * 2.f * kPi;
+        float a1 = spin + (static_cast<float>(i + 1) / wedges) * 2.f * kPi;
+        Vec3 d0 = right * std::cos(a0) + up * std::sin(a0);
+        Vec3 d1 = right * std::cos(a1) + up * std::sin(a1);
+        mesh.quad(hub, hub + d0 * 1.65f, hub + d1 * 1.65f, hub, haze, forward, 0.38f);
+    }
+    Vec3 streak(0.22f, 0.20f, 0.16f);
+    for (int blade = 0; blade < 2; ++blade)
+    {
+        float a = spin * 1.07f + blade * kPi;
+        Vec3 dir = right * std::cos(a) + up * std::sin(a);
+        Vec3 side = right * -std::sin(a) + up * std::cos(a);
+        mesh.quad(hub - dir * 1.55f - side * 0.07f, hub + dir * 1.55f - side * 0.07f, hub + dir * 1.55f + side * 0.07f,
+            hub - dir * 1.55f + side * 0.07f, streak, forward, 0.48f);
+    }
     return mesh;
 }
 

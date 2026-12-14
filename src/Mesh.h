@@ -32,4 +32,8 @@ Mesh makeArrow();
 Mesh makeScenery();
 Mesh makeDisc(int segments);
 
+// Translucent prop disc or jet exhaust, in world space. A jet below about
+// half throttle returns an empty mesh. Original geometry, not a converted model.
+Mesh makeEngineVisual(Vec3 position, Quat orientation, float throttle, bool jet, float timeSeconds);
+
 } // namespace yeager

@@ -1025,6 +1025,21 @@ void testSolidAircraft()
 {
     yeager::Mesh body = yeager::makeArrow();
     CHECK(body.vertices.size() > 80);
+    yeager::Mesh prop = yeager::makeEngineVisual(yeager::Vec3(0.f, 0.f, 0.f), yeager::Quat::identity(), 0.6f, false, 0.4f);
+    CHECK(prop.vertices.size() > 20);
+    int soft = 0;
+    for (const yeager::Vertex& vertex : prop.vertices)
+    {
+        if (vertex.a < 0.5f)
+        {
+            ++soft;
+        }
+    }
+    CHECK(soft > 10);
+    yeager::Mesh idleJet = yeager::makeEngineVisual(yeager::Vec3(0.f, 0.f, 0.f), yeager::Quat::identity(), 0.2f, true, 0.4f);
+    CHECK(idleJet.vertices.empty());
+    yeager::Mesh burner = yeager::makeEngineVisual(yeager::Vec3(0.f, 0.f, 0.f), yeager::Quat::identity(), 0.9f, true, 0.4f);
+    CHECK(burner.vertices.size() > 12);
     int lit = 0;
     for (const yeager::Vertex& vertex : body.vertices)
     {

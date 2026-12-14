@@ -1095,6 +1095,30 @@ int runGame(const GameConfig& config)
                 frame.formation.push_back(extra);
             }
         }
+        if (!classic)
+        {
+            const bool jet = era > 0;
+            if (cameraMode != 2)
+            {
+                bolts.append(makeEngineVisual(state.position, state.orientation, state.throttle, jet, clock));
+            }
+            if (fight.active && fight.banditHp > 0.f)
+            {
+                bolts.append(makeEngineVisual(fight.bandit.position, fight.bandit.orientation, fight.bandit.throttle, jet, clock + 0.17f));
+            }
+            for (const FormationSlot& slot : fight.formation)
+            {
+                if (!slot.alive || slot.hp <= 0.f)
+                {
+                    continue;
+                }
+                bolts.append(makeEngineVisual(slot.state.position, slot.state.orientation, slot.state.throttle, jet, clock + 0.31f));
+            }
+        }
+        if (!bolts.vertices.empty())
+        {
+            frame.effects = &bolts;
+        }
         AudioFrame sound = audio.settings();
         sound.era = era;
         sound.throttle = state.throttle;
