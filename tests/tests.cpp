@@ -761,6 +761,16 @@ void testFormatsAndFight()
     yeager::stepFlight(powered, yeager::builtinArrow(), lever, 0.05f);
     CHECK(std::fabs(powered.throttle - 0.85f) < 0.001f);
 
+    yeager::Mesh field = yeager::makeModernWorld();
+    int waterVerts = 0;
+    for (const yeager::Vertex& vertex : field.vertices)
+    {
+        if (vertex.b > vertex.r + 0.12f && vertex.b > 0.3f && vertex.py < 200.f)
+        {
+            ++waterVerts;
+        }
+    }
+    CHECK(waterVerts > 40);
     CHECK(std::fabs(yeager::terrainHeight(0.f, 0.f)) < 0.01f);
     CHECK(std::fabs(yeager::terrainHeight(3500.f, 2400.f)) > 1.f);
     CHECK(yeager::skyZenithColor(12.f).y > yeager::skyZenithColor(0.f).y);

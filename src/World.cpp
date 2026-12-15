@@ -213,8 +213,48 @@ Mesh makeModernWorld()
                 field = 1.f - smooth(0.f, 240.f, std::sqrt(dxField(x, z)));
             }
             color = lerpColor(color, sand, field * 0.85f);
+            float riverZ = 620.f + 180.f * std::sin(x * 0.00115f);
+            float riverDist = std::fabs(z - riverZ);
+            if (!onAirfield(x, z) && riverDist < 140.f)
+            {
+                float bank = 1.f - smooth(40.f, 140.f, riverDist);
+                color = lerpColor(color, Vec3(0.28f, 0.36f, 0.22f), bank * 0.65f);
+            }
             mesh.quad(p00, p10, p11, p01, color, Vec3(0.f, 1.f, 0.f));
         }
+    }
+
+    const Vec3 water(0.16f, 0.34f, 0.48f);
+    const Vec3 waterDeep(0.10f, 0.24f, 0.38f);
+    for (float x = -extent; x < extent; x += 48.f)
+    {
+        float z0 = 620.f + 180.f * std::sin(x * 0.00115f);
+        float z1 = 620.f + 180.f * std::sin((x + 48.f) * 0.00115f);
+        float y0 = terrainHeight(x, z0) + 0.35f;
+        float y1 = terrainHeight(x + 48.f, z1) + 0.35f;
+        const float half = 34.f;
+        mesh.quad(Vec3(x, y0, z0 - half), Vec3(x + 48.f, y1, z1 - half), Vec3(x + 48.f, y1, z1 + half),
+            Vec3(x, y0, z0 + half), water, Vec3(0.f, 1.f, 0.f));
+        mesh.quad(Vec3(x, y0 + 0.04f, z0 - half * 0.35f), Vec3(x + 48.f, y1 + 0.04f, z1 - half * 0.35f),
+            Vec3(x + 48.f, y1 + 0.04f, z1 + half * 0.35f), Vec3(x, y0 + 0.04f, z0 + half * 0.35f), waterDeep,
+            Vec3(0.f, 1.f, 0.f));
+    }
+    const Vec3 asphalt(0.28f, 0.27f, 0.25f);
+    const Vec3 dash(0.78f, 0.74f, 0.55f);
+    for (float x = -40.f; x < 1680.f; x += 24.f)
+    {
+        mesh.quad(Vec3(x, 0.34f, -98.f), Vec3(x + 24.f, 0.34f, -98.f), Vec3(x + 24.f, 0.34f, -82.f), Vec3(x, 0.34f, -82.f),
+            asphalt, Vec3(0.f, 1.f, 0.f));
+        if (static_cast<int>(x) % 48 < 24)
+        {
+            mesh.quad(Vec3(x + 4.f, 0.36f, -91.f), Vec3(x + 16.f, 0.36f, -91.f), Vec3(x + 16.f, 0.36f, -89.f),
+                Vec3(x + 4.f, 0.36f, -89.f), dash, Vec3(0.f, 1.f, 0.f));
+        }
+    }
+    for (float z = -82.f; z > -30.f; z -= 16.f)
+    {
+        mesh.quad(Vec3(96.f, 0.34f, z - 16.f), Vec3(112.f, 0.34f, z - 16.f), Vec3(112.f, 0.34f, z), Vec3(96.f, 0.34f, z),
+            asphalt, Vec3(0.f, 1.f, 0.f));
     }
 
     mesh.addBox(Vec3(-120.f, 0.15f, -24.f), Vec3(1750.f, 0.28f, 24.f), Vec3(0.38f, 0.38f, 0.36f));

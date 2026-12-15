@@ -82,6 +82,9 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.4 The modern field has a river to the right of the runway and a
+  dashed access road along the left, with a spur toward the strip. Classic
+  (L) is still the flat checker. Look right from the nose, or press C.
 - [x] v0.6.3 Chase and close views draw a blurred spinning prop on a piston
   airplane, and an exhaust plume on a jet once the throttle is past half.
   Nose view leaves the player's own disc off the sight. Classic (L) stays
