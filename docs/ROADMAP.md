@@ -82,6 +82,9 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.5 The chase airplane wears a roundel on each wing and a light band
+  on the fin. Press C to leave the cockpit. Classic (L) still uses the same
+  airframe; the marks are paint, not a new flight model.
 - [x] v0.6.4 The modern field has a river to the right of the runway and a
   dashed access road along the left, with a spur toward the strip. Classic
   (L) is still the flat checker. Look right from the nose, or press C.

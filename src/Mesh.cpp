@@ -163,7 +163,31 @@ Mesh makeArrow()
     addWing(mesh, 1.f, upper, lower);
     addWing(mesh, -1.f, upper, lower);
 
+    auto disc = [&](Vec3 center, float radius, Vec3 color)
+    {
+        const int slices = 10;
+        for (int i = 0; i < slices; ++i)
+        {
+            float a0 = (static_cast<float>(i) / slices) * 2.f * kPi;
+            float a1 = (static_cast<float>(i + 1) / slices) * 2.f * kPi;
+            Vec3 p0 = center + Vec3(std::cos(a0) * radius, 0.f, std::sin(a0) * radius);
+            Vec3 p1 = center + Vec3(std::cos(a1) * radius, 0.f, std::sin(a1) * radius);
+            mesh.triangle(center, p1, p0, color);
+        }
+    };
+    const Vec3 white(0.93f, 0.94f, 0.90f);
+    const Vec3 roundel(0.18f, 0.32f, 0.62f);
+    const Vec3 dot(0.75f, 0.16f, 0.12f);
+    for (float side : {1.f, -1.f})
+    {
+        Vec3 mark(0.55f, 0.34f, 2.35f * side);
+        disc(mark, 0.62f, white);
+        disc(mark + Vec3(0.f, 0.02f, 0.f), 0.40f, roundel);
+        disc(mark + Vec3(0.f, 0.04f, 0.f), 0.16f, dot);
+    }
+
     mesh.addBoxPainted(Vec3(-4.15f, 0.35f, -0.06f), Vec3(-3.15f, 1.85f, 0.06f), upper, upper, upper);
+    mesh.addBox(Vec3(-3.85f, 1.05f, -0.08f), Vec3(-3.35f, 1.55f, 0.08f), white);
     mesh.addBoxPainted(Vec3(-4.25f, 0.02f, -1.70f), Vec3(-3.15f, 0.10f, 1.70f), upper, lower, upper);
 
     mesh.addBox(Vec3(-0.35f, -1.35f, 0.72f), Vec3(0.05f, -0.85f, 0.92f), rubber);

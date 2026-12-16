@@ -1060,6 +1060,15 @@ void testSolidAircraft()
         }
     }
     CHECK(lit > 40);
+    int bright = 0;
+    for (const yeager::Vertex& vertex : body.vertices)
+    {
+        if (vertex.r > 0.85f && vertex.g > 0.85f && vertex.b > 0.8f)
+        {
+            ++bright;
+        }
+    }
+    CHECK(bright > 20);
 }
 
 void testFont()
