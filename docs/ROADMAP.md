@@ -82,6 +82,9 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.6 Modern view shakes a little in a hard pull and more in a stall.
+  Level flight stays steady. Classic (L) does not shake. Pull back on S or
+  the stick, or slow down until the stall lamp lights.
 - [x] v0.6.5 The chase airplane wears a roundel on each wing and a light band
   on the fin. Press C to leave the cockpit. Classic (L) still uses the same
   airframe; the marks are paint, not a new flight model.

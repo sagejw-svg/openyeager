@@ -1007,6 +1007,14 @@ int runGame(const GameConfig& config)
             target = shown.position + shown.orientation.rotate(holdTarget);
             up = normalize(up + (desiredUp - up) * blend);
         }
+        if (!classic)
+        {
+            Vec3 right = shown.orientation.rotate(Vec3(0.f, 0.f, 1.f));
+            Vec3 lift = shown.orientation.rotate(Vec3(0.f, 1.f, 0.f));
+            Vec3 shake = cameraBuffet(shown.gLoad, shown.stalled, clock, cameraMode == 2, right, lift);
+            eye = eye + shake;
+            target = target + shake;
+        }
 
         int pixelsW = config.width;
         int pixelsH = config.height;

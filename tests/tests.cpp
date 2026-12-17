@@ -772,6 +772,18 @@ void testFormatsAndFight()
     }
     CHECK(waterVerts > 40);
     CHECK(std::fabs(yeager::terrainHeight(0.f, 0.f)) < 0.01f);
+    yeager::Vec3 calm = yeager::cameraBuffet(1.f, false, 0.3f, true, yeager::Vec3(0.f, 0.f, 1.f), yeager::Vec3(0.f, 1.f, 0.f));
+    float peak = 0.f;
+    float stallPeak = 0.f;
+    for (int i = 0; i < 40; ++i)
+    {
+        float t = static_cast<float>(i) * 0.04f;
+        peak = std::max(peak, yeager::length(yeager::cameraBuffet(5.f, false, t, false, yeager::Vec3(0.f, 0.f, 1.f), yeager::Vec3(0.f, 1.f, 0.f))));
+        stallPeak = std::max(stallPeak, yeager::length(yeager::cameraBuffet(1.f, true, t, true, yeager::Vec3(0.f, 0.f, 1.f), yeager::Vec3(0.f, 1.f, 0.f))));
+    }
+    CHECK(yeager::length(calm) < 0.001f);
+    CHECK(peak > 0.08f);
+    CHECK(stallPeak > 0.02f);
     CHECK(std::fabs(yeager::terrainHeight(3500.f, 2400.f)) > 1.f);
     CHECK(yeager::skyZenithColor(12.f).y > yeager::skyZenithColor(0.f).y);
     CHECK(yeager::sunDirection(12.f).y > 0.5f);

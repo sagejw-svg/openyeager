@@ -334,6 +334,31 @@ float hazeEnd(float altitudeMeters)
     return hazeStart(altitudeMeters) + 4200.f;
 }
 
+Vec3 cameraBuffet(float gLoad, bool stalled, float timeSeconds, bool nose, Vec3 right, Vec3 up)
+{
+    float extra = std::fabs(gLoad) - 1.15f;
+    if (extra < 0.f)
+    {
+        extra = 0.f;
+    }
+    if (extra > 6.f)
+    {
+        extra = 6.f;
+    }
+    float amp = extra * (nose ? 0.015f : 0.045f);
+    if (stalled)
+    {
+        amp += nose ? 0.035f : 0.09f;
+    }
+    if (amp < 0.001f)
+    {
+        return Vec3(0.f, 0.f, 0.f);
+    }
+    float side = std::sin(timeSeconds * 31.f) * 0.65f + std::sin(timeSeconds * 53.f) * 0.35f;
+    float lift = std::sin(timeSeconds * 44.f);
+    return (right * side + up * lift) * amp;
+}
+
 Mesh makeSkyDome(float hours, const Vec3& camera)
 {
     Mesh mesh;

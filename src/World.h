@@ -30,6 +30,10 @@ Vec3 hazeColor(float hours, float altitudeMeters);
 float hazeStart(float altitudeMeters);
 float hazeEnd(float altitudeMeters);
 
+// Small view offset in a hard pull or a stall. Zero in level flight.
+// Nose view uses a shorter throw so the sight stays usable.
+Vec3 cameraBuffet(float gLoad, bool stalled, float timeSeconds, bool nose, Vec3 right, Vec3 up);
+
 Mesh makeCockpit(Era era);
 Mesh makeCockpitNeedles(Era era, const FlightState& state, int ammo, int ammoMax);
 Mesh makeGaugeOverlay(Era era, const FlightState& state, int ammo, int ammoMax, float aspect = 16.f / 9.f);
