@@ -82,6 +82,9 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.7 The modern ground shadow falls away from the sun and stretches
+  when the sun is low. Press T to move the clock and C to see it beside the
+  airplane. Classic (L) keeps the shadow directly underneath.
 - [x] v0.6.6 Modern view shakes a little in a hard pull and more in a stall.
   Level flight stays steady. Classic (L) does not shake. Pull back on S or
   the stick, or slow down until the stall lamp lights.

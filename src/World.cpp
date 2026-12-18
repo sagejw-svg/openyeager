@@ -334,6 +334,31 @@ float hazeEnd(float altitudeMeters)
     return hazeStart(altitudeMeters) + 4200.f;
 }
 
+Vec3 sunShadowOffset(Vec3 sunDir, float heightAboveGround)
+{
+    if (sunDir.y < 0.08f || heightAboveGround < 1.f)
+    {
+        return Vec3(0.f, 0.f, 0.f);
+    }
+    float height = heightAboveGround;
+    if (height > 350.f)
+    {
+        height = 350.f;
+    }
+    Vec3 flat(-sunDir.x, 0.f, -sunDir.z);
+    float horiz = length(flat);
+    if (horiz < 0.02f)
+    {
+        return Vec3(0.f, 0.f, 0.f);
+    }
+    float dist = height * horiz / sunDir.y;
+    if (dist > 90.f)
+    {
+        dist = 90.f;
+    }
+    return flat * (dist / horiz);
+}
+
 Vec3 cameraBuffet(float gLoad, bool stalled, float timeSeconds, bool nose, Vec3 right, Vec3 up)
 {
     float extra = std::fabs(gLoad) - 1.15f;

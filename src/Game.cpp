@@ -1029,9 +1029,39 @@ int runGame(const GameConfig& config)
         frame.cameraPosition = eye;
         frame.aircraftModel = Mat4::rigid(state.position, state.orientation);
         float shadowSpan = 8.f / (1.f + std::max(0.f, state.position.y) / 700.f);
-        frame.shadowModel = Mat4::multiply(
-            Mat4::translation(Vec3(state.position.x, 0.2f, state.position.z)),
-            Mat4::scale(Vec3(shadowSpan, 1.f, shadowSpan * 0.55f)));
+        Vec3 shadowAt(state.position.x, 0.2f, state.position.z);
+        Vec3 along(0.f, 0.f, 1.f);
+        float stretch = 0.55f;
+        if (!classic)
+        {
+            float ground = terrainHeight(state.position.x, state.position.z);
+            Vec3 sun = sunDirection(hour);
+            Vec3 off = sunShadowOffset(sun, state.position.y - ground);
+            if (length(off) > 1.f)
+            {
+                shadowAt = Vec3(state.position.x + off.x, 0.f, state.position.z + off.z);
+                shadowAt.y = terrainHeight(shadowAt.x, shadowAt.z) + 0.35f;
+                along = normalize(Vec3(off.x, 0.f, off.z));
+                stretch = 0.55f + length(off) / 80.f;
+                if (stretch > 2.2f)
+                {
+                    stretch = 2.2f;
+                }
+            }
+        }
+        Vec3 side(-along.z, 0.f, along.x);
+        Mat4 shadowPose = Mat4::identity();
+        shadowPose.m[0] = side.x * shadowSpan;
+        shadowPose.m[1] = 0.f;
+        shadowPose.m[2] = side.z * shadowSpan;
+        shadowPose.m[5] = 1.f;
+        shadowPose.m[8] = along.x * shadowSpan * stretch;
+        shadowPose.m[9] = 0.f;
+        shadowPose.m[10] = along.z * shadowSpan * stretch;
+        shadowPose.m[12] = shadowAt.x;
+        shadowPose.m[13] = shadowAt.y;
+        shadowPose.m[14] = shadowAt.z;
+        frame.shadowModel = shadowPose;
         frame.shadowAlpha = 0.35f;
         frame.showTracer = pilot.fire || tracer > 0.f;
         frame.tracerA = state.position + state.orientation.rotate(Vec3(6.2f, 0.f, 0.f));

@@ -772,6 +772,12 @@ void testFormatsAndFight()
     }
     CHECK(waterVerts > 40);
     CHECK(std::fabs(yeager::terrainHeight(0.f, 0.f)) < 0.01f);
+    yeager::Vec3 noon = yeager::sunShadowOffset(yeager::Vec3(0.f, 1.f, 0.f), 200.f);
+    yeager::Vec3 lowSun = yeager::sunShadowOffset(yeager::normalize(yeager::Vec3(0.85f, 0.28f, 0.1f)), 120.f);
+    yeager::Vec3 night = yeager::sunShadowOffset(yeager::Vec3(0.2f, -0.4f, 0.1f), 120.f);
+    CHECK(yeager::length(noon) < 1.f);
+    CHECK(yeager::length(lowSun) > 40.f);
+    CHECK(yeager::length(night) < 0.01f);
     yeager::Vec3 calm = yeager::cameraBuffet(1.f, false, 0.3f, true, yeager::Vec3(0.f, 0.f, 1.f), yeager::Vec3(0.f, 1.f, 0.f));
     float peak = 0.f;
     float stallPeak = 0.f;
