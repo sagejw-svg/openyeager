@@ -810,6 +810,27 @@ void testFormatsAndFight()
     yeager::stepSkirmish(hit, guns, 0.02f);
     CHECK(hit.playerAmmo == ammoBefore - 1);
     CHECK(!hit.effects.empty());
+
+    yeager::Skirmish glowFight = yeager::makeRangeDrill(yeager::builtinArrow());
+    glowFight.player.position = yeager::Vec3(0.f, 400.f, 0.f);
+    glowFight.player.orientation = yeager::Quat::identity();
+    glowFight.player.velocity = yeager::Vec3(80.f, 0.f, 0.f);
+    glowFight.bandit.position = yeager::Vec3(420.f, 400.f, 90.f);
+    yeager::PilotInput glowGuns;
+    glowGuns.fire = true;
+    yeager::stepSkirmish(glowFight, glowGuns, 0.02f);
+    CHECK(!glowFight.bolts.empty());
+    yeager::Mesh plainBolts = yeager::boltMesh(glowFight, false);
+    yeager::Mesh glowBolts = yeager::boltMesh(glowFight, true);
+    CHECK(plainBolts.vertices.size() >= 6);
+    CHECK(glowBolts.vertices.size() > plainBolts.vertices.size() * 2);
+    float glowMinAlpha = 1.f;
+    for (const yeager::Vertex& vertex : glowBolts.vertices)
+    {
+        glowMinAlpha = std::min(glowMinAlpha, vertex.a);
+    }
+    CHECK(glowMinAlpha < 0.55f);
+    CHECK(glowMinAlpha > 0.2f);
 }
 
 void testGamepadDefaults()

@@ -998,7 +998,7 @@ void stepSkirmish(Skirmish& skirmish, const PilotInput& pilotIn, float dt, Groun
         skirmish.effects.end());
 }
 
-Mesh boltMesh(const Skirmish& skirmish)
+Mesh boltMesh(const Skirmish& skirmish, bool glow)
 {
     Mesh mesh;
     for (const Bolt& bolt : skirmish.bolts)
@@ -1018,14 +1018,35 @@ Mesh boltMesh(const Skirmish& skirmish)
         {
             side = Vec3(1.f, 0.f, 0.f);
         }
-        side = side * 0.35f;
+        Vec3 lift = normalize(cross(side, dir));
+        if (length(lift) < 0.2f)
+        {
+            lift = Vec3(0.f, 1.f, 0.f);
+        }
+        float half = 0.35f;
         Vec3 color = bolt.kind == 1 ? Vec3(1.f, 0.35f, 0.12f) : (bolt.owner == 0 ? Vec3(1.f, 0.82f, 0.35f) : Vec3(1.f, 0.45f, 0.28f));
         if (bolt.kind == 1)
         {
             end = bolt.position - dir * 8.f;
-            side = side * 1.8f;
+            half *= 1.8f;
         }
-        mesh.quad(bolt.position - side, end - side, end + side, bolt.position + side, color, Vec3(0.f, 1.f, 0.f), 0.95f);
+        Vec3 across = side * half;
+        if (!glow)
+        {
+            mesh.quad(bolt.position - across, end - across, end + across, bolt.position + across, color, Vec3(0.f, 1.f, 0.f), 0.95f);
+            continue;
+        }
+        Vec3 halo = bolt.kind == 1 ? Vec3(1.f, 0.38f, 0.08f) : (bolt.owner == 0 ? Vec3(1.f, 0.52f, 0.10f) : Vec3(1.f, 0.32f, 0.12f));
+        Vec3 core = bolt.kind == 1 ? Vec3(1.f, 0.78f, 0.42f) : (bolt.owner == 0 ? Vec3(1.f, 0.94f, 0.55f) : Vec3(1.f, 0.72f, 0.42f));
+        float haloHalf = half * (bolt.kind == 1 ? 2.6f : 3.1f);
+        Vec3 haloSide = side * haloHalf;
+        Vec3 haloLift = lift * haloHalf;
+        Vec3 coreSide = side * (half * 0.85f);
+        Vec3 coreLift = lift * (half * 0.85f);
+        mesh.quad(bolt.position - haloSide, end - haloSide, end + haloSide, bolt.position + haloSide, halo, lift, 0.50f);
+        mesh.quad(bolt.position - haloLift, end - haloLift, end + haloLift, bolt.position + haloLift, halo, side, 0.40f);
+        mesh.quad(bolt.position - coreSide, end - coreSide, end + coreSide, bolt.position + coreSide, core, lift, 0.98f);
+        mesh.quad(bolt.position - coreLift, end - coreLift, end + coreLift, bolt.position + coreLift, core, side, 0.94f);
     }
     return mesh;
 }

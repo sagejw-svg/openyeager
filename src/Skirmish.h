@@ -155,7 +155,8 @@ int placeGroundTargets(Skirmish& skirmish, const std::vector<MissionObject>& obj
 using GroundHeight = float (*)(float x, float z);
 
 void stepSkirmish(Skirmish& skirmish, const PilotInput& pilot, float dt, GroundHeight ground = nullptr);
-Mesh boltMesh(const Skirmish& skirmish);
+// Gun and missile streaks. glow adds a wider halo for the modern view.
+Mesh boltMesh(const Skirmish& skirmish, bool glow = false);
 Mesh effectMesh(const Skirmish& skirmish, Vec3 cameraRight, Vec3 cameraUp);
 
 } // namespace yeager

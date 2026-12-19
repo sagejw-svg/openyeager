@@ -139,7 +139,7 @@ Mesh makeSky()
     return mesh;
 }
 
-Mesh makeTracer(Vec3 start, Vec3 end)
+Mesh makeTracer(Vec3 start, Vec3 end, bool glow)
 {
     Mesh mesh;
     Vec3 delta = end - start;
@@ -154,9 +154,23 @@ Mesh makeTracer(Vec3 start, Vec3 end)
         side = Vec3(0.f, 0.f, 1.f);
     }
     Vec3 lift = normalize(cross(side, dir));
+    Vec3 color(1.0f, 0.92f, 0.35f);
+    if (glow)
+    {
+        Vec3 halo(1.0f, 0.48f, 0.10f);
+        Vec3 core(1.0f, 0.94f, 0.48f);
+        Vec3 haloSide = side * 0.62f;
+        Vec3 haloLift = lift * 0.62f;
+        Vec3 coreSide = side * 0.18f;
+        Vec3 coreLift = lift * 0.18f;
+        mesh.quad(start - haloSide, end - haloSide, end + haloSide, start + haloSide, halo, lift, 0.52f);
+        mesh.quad(start - haloLift, end - haloLift, end + haloLift, start + haloLift, halo, side, 0.42f);
+        mesh.quad(start - coreSide, end - coreSide, end + coreSide, start + coreSide, core, lift, 0.98f);
+        mesh.quad(start - coreLift, end - coreLift, end + coreLift, start + coreLift, core, side, 0.94f);
+        return mesh;
+    }
     side = side * 0.28f;
     lift = lift * 0.28f;
-    Vec3 color(1.0f, 0.92f, 0.35f);
     mesh.quad(start - side, end - side, end + side, start + side, color, lift, 0.9f);
     mesh.quad(start - lift, end - lift, end + lift, start + lift, color, side, 0.9f);
     return mesh;
@@ -654,7 +668,7 @@ void Renderer::draw(const DrawFrame& frame)
     }
     if (frame.showTracer)
     {
-        Mesh tracer = makeTracer(frame.tracerA, frame.tracerB);
+        Mesh tracer = makeTracer(frame.tracerA, frame.tracerB, !frame.classicLook);
         uploadData(m_dynamic, tracer, true);
         m_gl->Enable(GL_BLEND);
         m_gl->Disable(GL_CULL_FACE);

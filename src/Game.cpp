@@ -1110,7 +1110,7 @@ int runGame(const GameConfig& config)
         {
             frame.bandit = &banditMesh;
             frame.banditModel = Mat4::rigid(fight.bandit.position, fight.bandit.orientation);
-            bolts = boltMesh(fight);
+            bolts = boltMesh(fight, !classic);
             Vec3 look = normalize(target - eye);
             Vec3 right = normalize(cross(look, up));
             bolts.append(effectMesh(fight, right, up));
