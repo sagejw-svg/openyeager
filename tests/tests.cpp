@@ -771,6 +771,20 @@ void testFormatsAndFight()
         }
     }
     CHECK(waterVerts > 40);
+    int paintVerts = 0;
+    for (const yeager::Vertex& vertex : field.vertices)
+    {
+        if (vertex.r > 0.85f && vertex.g > 0.82f && vertex.b > 0.65f && vertex.py > 0.28f && vertex.py < 0.4f &&
+            vertex.px > -130.f && vertex.px < 1760.f && std::fabs(vertex.pz) < 26.f)
+        {
+            ++paintVerts;
+        }
+    }
+    CHECK(paintVerts > 80);
+    yeager::Mesh noonLights = yeager::makeRunwayLights(12.f);
+    yeager::Mesh nightLights = yeager::makeRunwayLights(22.f);
+    CHECK(noonLights.vertices.empty());
+    CHECK(nightLights.vertices.size() > 200);
     CHECK(std::fabs(yeager::terrainHeight(0.f, 0.f)) < 0.01f);
     yeager::Vec3 noon = yeager::sunShadowOffset(yeager::Vec3(0.f, 1.f, 0.f), 200.f);
     yeager::Vec3 lowSun = yeager::sunShadowOffset(yeager::normalize(yeager::Vec3(0.85f, 0.28f, 0.1f)), 120.f);

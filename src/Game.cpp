@@ -1135,6 +1135,7 @@ int runGame(const GameConfig& config)
         }
         if (!classic)
         {
+            bolts.append(makeRunwayLights(hour));
             const bool jet = era > 0;
             if (cameraMode != 2)
             {

@@ -258,6 +258,19 @@ Mesh makeModernWorld()
     }
 
     mesh.addBox(Vec3(-120.f, 0.15f, -24.f), Vec3(1750.f, 0.28f, 24.f), Vec3(0.38f, 0.38f, 0.36f));
+    const Vec3 paint(0.90f, 0.88f, 0.74f);
+    mesh.addBox(Vec3(-118.f, 0.285f, -23.4f), Vec3(1748.f, 0.33f, -22.3f), paint);
+    mesh.addBox(Vec3(-118.f, 0.285f, 22.3f), Vec3(1748.f, 0.33f, 23.4f), paint);
+    for (int stripe = 0; stripe < 8; ++stripe)
+    {
+        float z0 = -20.f + static_cast<float>(stripe) * 5.1f;
+        mesh.addBox(Vec3(-118.f, 0.29f, z0), Vec3(-96.f, 0.35f, z0 + 2.1f), paint);
+        mesh.addBox(Vec3(1726.f, 0.29f, z0), Vec3(1748.f, 0.35f, z0 + 2.1f), paint);
+    }
+    mesh.addBox(Vec3(180.f, 0.29f, -16.f), Vec3(230.f, 0.35f, -10.f), paint);
+    mesh.addBox(Vec3(180.f, 0.29f, 10.f), Vec3(230.f, 0.35f, 16.f), paint);
+    mesh.addBox(Vec3(1400.f, 0.29f, -16.f), Vec3(1450.f, 0.35f, -10.f), paint);
+    mesh.addBox(Vec3(1400.f, 0.29f, 10.f), Vec3(1450.f, 0.35f, 16.f), paint);
     for (int step = 0; step < 40; ++step)
     {
         float x = -80.f + static_cast<float>(step) * 46.f;
@@ -284,6 +297,40 @@ Mesh makeModernWorld()
         float x = -280.f + static_cast<float>(i) * 220.f;
         float z = (i % 2 == 0) ? -340.f : 360.f;
         addTree(mesh, Vec3(x, terrainHeight(x, z), z));
+    }
+    return mesh;
+}
+
+Mesh makeRunwayLights(float hours)
+{
+    Mesh mesh;
+    float up = sunDirection(hours).y;
+    float glow = 1.f - smooth(0.02f, 0.32f, up);
+    if (glow < 0.15f)
+    {
+        return mesh;
+    }
+    Vec3 edge(1.f, 0.90f, 0.42f);
+    Vec3 approach(0.28f, 1.f, 0.42f);
+    Vec3 depart(1.f, 0.22f, 0.16f);
+    auto lamp = [&](Vec3 at, Vec3 color)
+    {
+        float size = 0.55f + glow * 0.45f;
+        mesh.addBox(at + Vec3(-size, 0.f, -size), at + Vec3(size, 0.85f, size), color);
+        float halo = 2.4f * glow;
+        mesh.quad(at + Vec3(-halo, 0.06f, -halo), at + Vec3(halo, 0.06f, -halo), at + Vec3(halo, 0.06f, halo),
+            at + Vec3(-halo, 0.06f, halo), color, Vec3(0.f, 1.f, 0.f), 0.42f * glow);
+    };
+    for (float x = -100.f; x <= 1730.f; x += 42.f)
+    {
+        lamp(Vec3(x, 0.32f, -25.4f), edge);
+        lamp(Vec3(x, 0.32f, 25.4f), edge);
+    }
+    for (int i = 0; i < 6; ++i)
+    {
+        float z = -15.f + static_cast<float>(i) * 6.f;
+        lamp(Vec3(-122.f, 0.32f, z), approach);
+        lamp(Vec3(1752.f, 0.32f, z), depart);
     }
     return mesh;
 }

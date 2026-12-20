@@ -23,6 +23,9 @@ Mesh makeModernWorld();
 Mesh makeSkyDome(float hours, const Vec3& camera);
 Mesh makeClouds(float hours, float timeSeconds);
 
+// Unlit runway edge and threshold lamps. Empty while the sun is high.
+Mesh makeRunwayLights(float hours);
+
 Vec3 sunDirection(float hours);
 Vec3 skyZenithColor(float hours);
 Vec3 skyHorizonColor(float hours);
