@@ -82,6 +82,9 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.10 Modern trees have a trunk and two foliage tiers, and a row of
+  them stands just off each side of the field. Press C to leave the cockpit
+  and look along the strip. Classic (L) stays the flat field.
 - [x] v0.6.9 The modern runway has edge lines, threshold bars, and aiming
   marks. After dusk, amber edge lights and green and red threshold lamps
   come on. Press T until the sky darkens. Classic (L) stays the flat field.

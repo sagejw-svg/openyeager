@@ -785,6 +785,21 @@ void testFormatsAndFight()
     yeager::Mesh nightLights = yeager::makeRunwayLights(22.f);
     CHECK(noonLights.vertices.empty());
     CHECK(nightLights.vertices.size() > 200);
+    int leafVerts = 0;
+    int crownVerts = 0;
+    for (const yeager::Vertex& vertex : field.vertices)
+    {
+        if (vertex.g > vertex.r + 0.12f && vertex.g > 0.28f && vertex.py > 4.f && vertex.py < 18.f)
+        {
+            ++leafVerts;
+        }
+        if (vertex.g > 0.40f && vertex.r < 0.28f && vertex.py > 8.f)
+        {
+            ++crownVerts;
+        }
+    }
+    CHECK(leafVerts > 400);
+    CHECK(crownVerts > 80);
     CHECK(std::fabs(yeager::terrainHeight(0.f, 0.f)) < 0.01f);
     yeager::Vec3 noon = yeager::sunShadowOffset(yeager::Vec3(0.f, 1.f, 0.f), 200.f);
     yeager::Vec3 lowSun = yeager::sunShadowOffset(yeager::normalize(yeager::Vec3(0.85f, 0.28f, 0.1f)), 120.f);

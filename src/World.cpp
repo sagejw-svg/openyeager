@@ -102,20 +102,29 @@ void addDial(Mesh& mesh, Vec3 center, float radius, Vec3 face, Vec3 bezel)
     }
 }
 
+void addCone(Mesh& mesh, Vec3 base, float radius, float height, Vec3 leaf)
+{
+    Vec3 tip = base + Vec3(0.f, height, 0.f);
+    const int sides = 6;
+    for (int i = 0; i < sides; ++i)
+    {
+        float a0 = (static_cast<float>(i) / sides) * 2.f * kPi;
+        float a1 = (static_cast<float>(i + 1) / sides) * 2.f * kPi;
+        Vec3 p0 = base + Vec3(std::cos(a0) * radius, 0.f, std::sin(a0) * radius);
+        Vec3 p1 = base + Vec3(std::cos(a1) * radius, 0.f, std::sin(a1) * radius);
+        mesh.triangle(tip, p0, p1, leaf);
+        mesh.triangle(base, p1, p0, leaf * 0.72f);
+    }
+}
+
 void addTree(Mesh& mesh, Vec3 base)
 {
     Vec3 trunk(0.32f, 0.24f, 0.14f);
     Vec3 leaf(0.16f, 0.36f, 0.14f);
-    mesh.addBox(base + Vec3(-0.15f, 0.f, -0.15f), base + Vec3(0.15f, 1.4f, 0.15f), trunk);
-    Vec3 tip = base + Vec3(0.f, 4.6f, 0.f);
-    Vec3 a = base + Vec3(-1.5f, 1.3f, -1.5f);
-    Vec3 b = base + Vec3(1.5f, 1.3f, -1.5f);
-    Vec3 c = base + Vec3(1.5f, 1.3f, 1.5f);
-    Vec3 d = base + Vec3(-1.5f, 1.3f, 1.5f);
-    mesh.triangle(tip, a, b, leaf);
-    mesh.triangle(tip, b, c, leaf);
-    mesh.triangle(tip, c, d, leaf);
-    mesh.triangle(tip, d, a, leaf);
+    Vec3 crown(0.22f, 0.44f, 0.16f);
+    mesh.addBox(base + Vec3(-0.38f, 0.f, -0.38f), base + Vec3(0.38f, 4.2f, 0.38f), trunk);
+    addCone(mesh, base + Vec3(0.f, 2.6f, 0.f), 4.4f, 6.4f, leaf);
+    addCone(mesh, base + Vec3(0.28f, 6.3f, -0.18f), 2.7f, 6.1f, crown);
 }
 
 } // namespace
@@ -296,6 +305,16 @@ Mesh makeModernWorld()
     {
         float x = -280.f + static_cast<float>(i) * 220.f;
         float z = (i % 2 == 0) ? -340.f : 360.f;
+        addTree(mesh, Vec3(x, terrainHeight(x, z), z));
+    }
+    for (int i = 0; i < 14; ++i)
+    {
+        float x = -180.f + static_cast<float>(i) * 130.f;
+        float z = (i % 2 == 0) ? -272.f : 274.f;
+        if (onAirfield(x, z))
+        {
+            continue;
+        }
         addTree(mesh, Vec3(x, terrainHeight(x, z), z));
     }
     return mesh;
