@@ -1137,6 +1137,21 @@ void testSolidAircraft()
         }
     }
     CHECK(bright > 20);
+    int camo = 0;
+    int tanPatch = 0;
+    for (const yeager::Vertex& vertex : body.vertices)
+    {
+        if (vertex.r > 0.14f && vertex.r < 0.24f && vertex.g > 0.18f && vertex.g < 0.28f && vertex.b < 0.16f && vertex.py > 0.1f)
+        {
+            ++camo;
+        }
+        if (vertex.r > 0.60f && vertex.r < 0.68f && vertex.g > 0.50f && vertex.g < 0.58f && vertex.b > 0.26f && vertex.b < 0.34f)
+        {
+            ++tanPatch;
+        }
+    }
+    CHECK(camo > 20);
+    CHECK(tanPatch > 12);
 }
 
 void testFont()

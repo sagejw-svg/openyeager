@@ -46,6 +46,11 @@ void addWing(Mesh& mesh, float side, Vec3 upper, Vec3 lower)
     (void)up;
 }
 
+void addBlotch(Mesh& mesh, Vec3 a, Vec3 b, Vec3 c, Vec3 d, Vec3 color)
+{
+    mesh.quad(a, b, c, d, color, Vec3(0.f, 1.f, 0.f));
+}
+
 } // namespace
 
 void Mesh::clear()
@@ -162,6 +167,19 @@ Mesh makeArrow()
 
     addWing(mesh, 1.f, upper, lower);
     addWing(mesh, -1.f, upper, lower);
+
+    const Vec3 dark(0.18f, 0.22f, 0.12f);
+    const Vec3 tan(0.64f, 0.54f, 0.30f);
+    addBlotch(mesh, Vec3(-3.1f, 0.53f, -0.42f), Vec3(-0.4f, 0.53f, -0.36f), Vec3(-0.8f, 0.53f, 0.28f), Vec3(-3.3f, 0.53f, 0.34f), dark);
+    addBlotch(mesh, Vec3(1.2f, 0.53f, -0.38f), Vec3(3.6f, 0.53f, -0.28f), Vec3(3.4f, 0.53f, 0.34f), Vec3(1.0f, 0.53f, 0.26f), tan);
+    addBlotch(mesh, Vec3(-0.8f, 0.53f, -0.28f), Vec3(1.3f, 0.53f, -0.22f), Vec3(1.0f, 0.53f, 0.40f), Vec3(-1.0f, 0.53f, 0.36f), dark);
+    for (float side : {1.f, -1.f})
+    {
+        addBlotch(mesh, Vec3(0.85f, 0.18f, 0.85f * side), Vec3(0.25f, 0.28f, 2.85f * side), Vec3(-0.75f, 0.26f, 2.55f * side),
+            Vec3(-0.25f, 0.16f, 0.75f * side), dark);
+        addBlotch(mesh, Vec3(-0.15f, 0.20f, 2.95f * side), Vec3(-0.75f, 0.30f, 4.65f * side), Vec3(-1.35f, 0.28f, 4.35f * side),
+            Vec3(-0.75f, 0.18f, 2.75f * side), tan);
+    }
 
     auto disc = [&](Vec3 center, float radius, Vec3 color)
     {
