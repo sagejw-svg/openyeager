@@ -593,7 +593,9 @@ void Renderer::draw(const DrawFrame& frame)
         m_gl->Uniform1f(m_uFogStart, 60000.f);
         m_gl->Uniform1f(m_uFogEnd, 90000.f);
         uploadData(m_dynamic, *frame.sky, true);
+        m_gl->Enable(GL_BLEND);
         drawMesh(m_dynamic, viewProjection, identity, false);
+        m_gl->Disable(GL_BLEND);
         if (frame.clouds != nullptr && !frame.clouds->vertices.empty())
         {
             m_gl->Uniform1f(m_uFogStart, 6000.f);

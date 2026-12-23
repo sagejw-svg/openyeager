@@ -82,6 +82,9 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.12 The modern sun is a round disc with a soft glare, in place of
+  the square patch. Press T until morning, then C for the nose view and look
+  toward the sun. Classic (L) keeps the flat sky gradient.
 - [x] v0.6.11 The chase airplane wears dark and tan camouflage blotches on
   the fuselage and wings, beside the roundels. Press C to leave the cockpit.
   Classic (L) uses the same airframe.

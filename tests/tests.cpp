@@ -824,8 +824,24 @@ void testFormatsAndFight()
     CHECK(yeager::sunDirection(12.f).y > 0.5f);
     CHECK(yeager::sunDirection(0.f).y < 0.f);
     yeager::Mesh daySky = yeager::makeSkyDome(12.f, yeager::Vec3(0.f, 200.f, 0.f));
+    yeager::Mesh nightSky = yeager::makeSkyDome(0.f, yeager::Vec3(0.f, 200.f, 0.f));
     yeager::Mesh panel = yeager::makeCockpit(yeager::Era::Vietnam);
-    CHECK(daySky.vertices.size() > 30);
+    CHECK(daySky.vertices.size() > nightSky.vertices.size() + 40);
+    int glareVerts = 0;
+    int discVerts = 0;
+    for (const yeager::Vertex& vertex : daySky.vertices)
+    {
+        if (vertex.a < 0.5f && vertex.r > 0.7f)
+        {
+            ++glareVerts;
+        }
+        if (vertex.a > 0.95f && vertex.r > 0.95f && vertex.g > 0.9f)
+        {
+            ++discVerts;
+        }
+    }
+    CHECK(glareVerts > 20);
+    CHECK(discVerts > 20);
     CHECK(panel.vertices.size() > 30);
 
     yeager::Skirmish hit = yeager::makeRangeDrill(yeager::builtinArrow());

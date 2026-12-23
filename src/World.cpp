@@ -485,13 +485,39 @@ Mesh makeSkyDome(float hours, const Vec3& camera)
     if (sun.y > -0.05f)
     {
         Vec3 center = origin + sun * (radius * 0.92f);
-        Vec3 side = normalize(cross(sun, Vec3(0.f, 1.f, 0.f))) * 280.f;
-        Vec3 lift = normalize(cross(side, sun)) * 280.f;
+        Vec3 side = normalize(cross(sun, Vec3(0.f, 1.f, 0.f)));
+        Vec3 lift = normalize(cross(side, sun));
         Vec3 glow = sun.y > 0.2f ? Vec3(1.f, 0.97f, 0.78f) : Vec3(1.f, 0.55f, 0.28f);
         Vec3 halo = glow * 0.72f;
-        mesh.quad(center - side * 2.2f - lift * 2.2f, center + side * 2.2f - lift * 2.2f, center + side * 2.2f + lift * 2.2f,
-            center - side * 2.2f + lift * 2.2f, halo, -sun);
-        mesh.quad(center - side - lift, center + side - lift, center + side + lift, center - side + lift, glow, -sun);
+        Vec3 glare = lerpColor(horizon, glow, 0.55f);
+        const int slices = 18;
+        auto ring = [&](float inner, float outer, Vec3 color, float alpha)
+        {
+            for (int i = 0; i < slices; ++i)
+            {
+                float a0 = (static_cast<float>(i) / slices) * 2.f * kPi;
+                float a1 = (static_cast<float>(i + 1) / slices) * 2.f * kPi;
+                Vec3 d0 = side * std::cos(a0) + lift * std::sin(a0);
+                Vec3 d1 = side * std::cos(a1) + lift * std::sin(a1);
+                if (inner < 1.f)
+                {
+                    mesh.triangle(center, center + d1 * outer, center + d0 * outer, color);
+                    if (alpha != 1.f)
+                    {
+                        mesh.vertices[mesh.vertices.size() - 1].a = alpha;
+                        mesh.vertices[mesh.vertices.size() - 2].a = alpha;
+                        mesh.vertices[mesh.vertices.size() - 3].a = alpha;
+                    }
+                }
+                else
+                {
+                    mesh.quad(center + d0 * inner, center + d1 * inner, center + d1 * outer, center + d0 * outer, color, -sun, alpha);
+                }
+            }
+        };
+        ring(0.f, 980.f, glare, 0.22f);
+        ring(420.f, 700.f, halo, 0.40f);
+        ring(0.f, 280.f, glow, 1.f);
     }
     return mesh;
 }
