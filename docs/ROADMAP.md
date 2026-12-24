@@ -82,6 +82,11 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.13 A modern kill draws a round fireball with a hot core and an
+  orange halo. The wreck drops out of the modern view so the core stays
+  visible. Hit smoke stays a small puff, so a close hit no longer covers
+  the view. Press M, hold Space until BANDIT DOWN, and watch the
+  fireball. Classic (L) keeps the square burst and the wreck.
 - [x] v0.6.12 The modern sun is a round disc with a soft glare, in place of
   the square patch. Press T until morning, then C for the nose view and look
   toward the sun. Classic (L) keeps the flat sky gradient.
@@ -173,7 +178,7 @@ drawing, on by default, with L (or `--classic`) for the flat field:
 - A nose-camera panel of round, era-styled instruments driven by the flight
   model. Not the original cockpit bitmaps. K hides the text HUD.
 - Hit sparks, smoke, fire trails, debris, an explosion, a damage mark, and a
-  floating damage number.
+  floating damage number. A modern kill adds a round fireball with a hot core.
 
 Screenshots: [terrain-day.png](terrain-day.png), [terrain-dusk.png](terrain-dusk.png),
 [terrain-night.png](terrain-night.png), [cockpit.png](cockpit.png),

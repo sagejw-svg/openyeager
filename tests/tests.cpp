@@ -855,6 +855,19 @@ void testFormatsAndFight()
     yeager::stepSkirmish(hit, guns, 0.02f);
     CHECK(hit.playerAmmo == ammoBefore - 1);
     CHECK(!hit.effects.empty());
+    yeager::Mesh hitFx = yeager::effectMesh(hit, yeager::Vec3(0.f, 0.f, 1.f), yeager::Vec3(0.f, 1.f, 0.f));
+    float smokeAlpha = 1.f;
+    int smokeVerts = 0;
+    for (const yeager::Vertex& vertex : hitFx.vertices)
+    {
+        if (vertex.r > 0.4f && vertex.r < 0.5f && std::fabs(vertex.r - vertex.g) < 0.02f)
+        {
+            smokeAlpha = std::min(smokeAlpha, vertex.a);
+            ++smokeVerts;
+        }
+    }
+    CHECK(smokeVerts >= 6);
+    CHECK(smokeAlpha < 0.36f);
 
     yeager::Skirmish glowFight = yeager::makeRangeDrill(yeager::builtinArrow());
     glowFight.player.position = yeager::Vec3(0.f, 400.f, 0.f);
@@ -876,6 +889,44 @@ void testFormatsAndFight()
     }
     CHECK(glowMinAlpha < 0.55f);
     CHECK(glowMinAlpha > 0.2f);
+
+    yeager::Skirmish boom = yeager::makeRangeDrill(yeager::builtinArrow());
+    boom.player.position = yeager::Vec3(0.f, 400.f, 0.f);
+    boom.player.orientation = yeager::Quat::identity();
+    boom.player.velocity = yeager::Vec3(80.f, 0.f, 0.f);
+    boom.bandit.position = yeager::Vec3(24.f, 400.f, 0.f);
+    boom.banditHp = 1.f;
+    yeager::PilotInput killShot;
+    killShot.fire = true;
+    yeager::stepSkirmish(boom, killShot, 0.02f);
+    CHECK(boom.banditHp <= 0.f);
+    bool sawBlast = false;
+    for (const yeager::Fx& fx : boom.effects)
+    {
+        if (fx.kind == 4)
+        {
+            sawBlast = true;
+        }
+    }
+    CHECK(sawBlast);
+    yeager::Mesh plainFx = yeager::effectMesh(boom, yeager::Vec3(0.f, 0.f, 1.f), yeager::Vec3(0.f, 1.f, 0.f), false);
+    yeager::Mesh glowFx = yeager::effectMesh(boom, yeager::Vec3(0.f, 0.f, 1.f), yeager::Vec3(0.f, 1.f, 0.f), true);
+    CHECK(glowFx.vertices.size() > plainFx.vertices.size() + 80);
+    int hotCore = 0;
+    int halo = 0;
+    for (const yeager::Vertex& vertex : glowFx.vertices)
+    {
+        if (vertex.a > 0.7f && vertex.r > 0.95f && vertex.g > 0.85f)
+        {
+            ++hotCore;
+        }
+        if (vertex.a < 0.4f && vertex.r > 0.9f && vertex.g < 0.5f)
+        {
+            ++halo;
+        }
+    }
+    CHECK(hotCore > 20);
+    CHECK(halo > 20);
 }
 
 void testGamepadDefaults()

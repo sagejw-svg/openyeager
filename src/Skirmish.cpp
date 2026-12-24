@@ -525,7 +525,7 @@ void spawnBurst(Skirmish& skirmish, Vec3 at, float damage, int follow)
     smoke.color = Vec3(0.45f, 0.45f, 0.45f);
     smoke.life = 2.4f;
     smoke.maxLife = 2.4f;
-    smoke.size = 3.8f;
+    smoke.size = 1.5f;
     skirmish.effects.push_back(smoke);
     Fx mark;
     mark.kind = 5;
@@ -1051,7 +1051,7 @@ Mesh boltMesh(const Skirmish& skirmish, bool glow)
     return mesh;
 }
 
-Mesh effectMesh(const Skirmish& skirmish, Vec3 cameraRight, Vec3 cameraUp)
+Mesh effectMesh(const Skirmish& skirmish, Vec3 cameraRight, Vec3 cameraUp, bool glow)
 {
     Mesh mesh;
     Vec3 right = normalize(cameraRight);
@@ -1064,24 +1064,69 @@ Mesh effectMesh(const Skirmish& skirmish, Vec3 cameraRight, Vec3 cameraUp)
     {
         up = Vec3(0.f, 1.f, 0.f);
     }
-    for (const Fx& fx : skirmish.effects)
+    auto disc = [&](Vec3 center, float radius, Vec3 color, float alpha)
+    {
+        const int slices = 24;
+        for (int i = 0; i < slices; ++i)
+        {
+            float a0 = (static_cast<float>(i) / slices) * 2.f * kPi;
+            float a1 = (static_cast<float>(i + 1) / slices) * 2.f * kPi;
+            Vec3 p0 = center + right * (std::cos(a0) * radius) + up * (std::sin(a0) * radius);
+            Vec3 p1 = center + right * (std::cos(a1) * radius) + up * (std::sin(a1) * radius);
+            mesh.triangle(center, p1, p0, color, alpha);
+        }
+    };
+    auto emit = [&](const Fx& fx)
     {
         if (fx.life <= 0.f || fx.kind == 6)
         {
-            continue;
+            return;
         }
         float age = 1.f - fx.life / fx.maxLife;
         float size = fx.size;
-        if (fx.kind == 1 || fx.kind == 4)
+        if (fx.kind == 4)
         {
             size *= 1.f + age * 3.f;
         }
+        else if (fx.kind == 1)
+        {
+            size *= 1.f + age * 0.45f;
+        }
         float alpha = fx.kind == 5 ? 0.85f : (1.f - age);
+        if (fx.kind == 1)
+        {
+            alpha = 0.32f * (1.f - age);
+        }
+        if (glow && fx.kind == 4)
+        {
+            float fade = 1.f - age;
+            disc(fx.position, size * 1.70f, Vec3(1.f, 0.38f, 0.08f), 0.34f * fade);
+            disc(fx.position, size * 1.05f, Vec3(1.f, 0.52f, 0.12f), 0.62f * fade);
+            disc(fx.position, size * 0.48f, Vec3(1.f, 0.92f, 0.55f), 0.90f * fade);
+            return;
+        }
         Vec3 a = fx.position - right * size - up * size;
         Vec3 b = fx.position + right * size - up * size;
         Vec3 c = fx.position + right * size + up * size;
         Vec3 d = fx.position - right * size + up * size;
         mesh.quad(a, b, c, d, fx.color, up, alpha);
+    };
+    for (const Fx& fx : skirmish.effects)
+    {
+        if (!(glow && fx.kind == 4))
+        {
+            emit(fx);
+        }
+    }
+    if (glow)
+    {
+        for (const Fx& fx : skirmish.effects)
+        {
+            if (fx.kind == 4)
+            {
+                emit(fx);
+            }
+        }
     }
     return mesh;
 }

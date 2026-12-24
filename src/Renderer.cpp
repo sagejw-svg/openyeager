@@ -682,7 +682,9 @@ void Renderer::draw(const DrawFrame& frame)
         uploadData(m_dynamic, *frame.effects, true);
         m_gl->Enable(GL_BLEND);
         m_gl->Disable(GL_CULL_FACE);
+        m_gl->DepthMask(GL_FALSE);
         drawMesh(m_dynamic, viewProjection, identity, false);
+        m_gl->DepthMask(GL_TRUE);
         m_gl->Disable(GL_BLEND);
     }
     m_gl->Disable(GL_DEPTH_TEST);

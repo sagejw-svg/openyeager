@@ -1108,12 +1108,15 @@ int runGame(const GameConfig& config)
         const Mesh* playerDraw = &aircraftMesh;
         if (fight.active)
         {
-            frame.bandit = &banditMesh;
-            frame.banditModel = Mat4::rigid(fight.bandit.position, fight.bandit.orientation);
+            if (fight.banditHp > 0.f || classic)
+            {
+                frame.bandit = &banditMesh;
+                frame.banditModel = Mat4::rigid(fight.bandit.position, fight.bandit.orientation);
+            }
             bolts = boltMesh(fight, !classic);
             Vec3 look = normalize(target - eye);
             Vec3 right = normalize(cross(look, up));
-            bolts.append(effectMesh(fight, right, up));
+            bolts.append(effectMesh(fight, right, up, !classic));
             frame.effects = &bolts;
             if (!fight.props.empty())
             {
