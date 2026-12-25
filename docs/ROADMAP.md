@@ -82,6 +82,9 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.14 Modern hangars have a pitched roof, a door facing the runway,
+  and windows. The tower has a roof and an antenna. Press C to leave the
+  cockpit and look beside the strip. Classic (L) keeps the plain boxes.
 - [x] v0.6.13 A modern kill draws a round fireball with a hot core and an
   orange halo. The wreck drops out of the modern view so the core stays
   visible. Hit smoke stays a small puff, so a close hit no longer covers

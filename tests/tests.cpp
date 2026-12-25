@@ -800,6 +800,40 @@ void testFormatsAndFight()
     }
     CHECK(leafVerts > 400);
     CHECK(crownVerts > 80);
+    int ridgeVerts = 0;
+    int doorVerts = 0;
+    int hangarGlass = 0;
+    for (const yeager::Vertex& vertex : field.vertices)
+    {
+        if (vertex.py > 14.6f && vertex.px > 55.f && vertex.px < 165.f && vertex.pz < -90.f && vertex.pz > -115.f &&
+            vertex.r > 0.40f && vertex.g < 0.32f)
+        {
+            ++ridgeVerts;
+        }
+        if (vertex.r > 0.30f && vertex.r < 0.38f && vertex.g > 0.27f && vertex.g < 0.35f && vertex.py > 1.f &&
+            vertex.py < 7.f && vertex.px > 90.f && vertex.px < 130.f && vertex.pz > -72.f && vertex.pz < -68.f)
+        {
+            ++doorVerts;
+        }
+        if (vertex.b > vertex.r + 0.08f && vertex.b > 0.40f && vertex.py > 4.f && vertex.py < 8.f && vertex.px > 60.f &&
+            vertex.px < 160.f && vertex.pz < -68.f && vertex.pz > -132.f)
+        {
+            ++hangarGlass;
+        }
+    }
+    CHECK(ridgeVerts > 4);
+    CHECK(doorVerts > 8);
+    CHECK(hangarGlass > 16);
+    yeager::Mesh classicField = yeager::makeScenery();
+    int classicRidge = 0;
+    for (const yeager::Vertex& vertex : classicField.vertices)
+    {
+        if (vertex.py > 12.f && vertex.px > 55.f && vertex.px < 165.f && vertex.pz < -60.f)
+        {
+            ++classicRidge;
+        }
+    }
+    CHECK(classicRidge == 0);
     CHECK(std::fabs(yeager::terrainHeight(0.f, 0.f)) < 0.01f);
     yeager::Vec3 noon = yeager::sunShadowOffset(yeager::Vec3(0.f, 1.f, 0.f), 200.f);
     yeager::Vec3 lowSun = yeager::sunShadowOffset(yeager::normalize(yeager::Vec3(0.85f, 0.28f, 0.1f)), 120.f);

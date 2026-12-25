@@ -127,6 +127,68 @@ void addTree(Mesh& mesh, Vec3 base)
     addCone(mesh, base + Vec3(0.28f, 6.3f, -0.18f), 2.7f, 6.1f, crown);
 }
 
+void addGableRoof(Mesh& mesh, float x0, float x1, float z0, float z1, float eaveY, float ridgeY, Vec3 roof, Vec3 gable)
+{
+    float midZ = 0.5f * (z0 + z1);
+    float overhang = 1.1f;
+    float left = x0 - overhang;
+    float right = x1 + overhang;
+    float south = z0 - overhang;
+    float north = z1 + overhang;
+    mesh.quad(Vec3(left, eaveY, south), Vec3(right, eaveY, south), Vec3(right, ridgeY, midZ), Vec3(left, ridgeY, midZ),
+        roof, Vec3(0.f, 1.f, -1.f));
+    mesh.quad(Vec3(right, eaveY, north), Vec3(left, eaveY, north), Vec3(left, ridgeY, midZ), Vec3(right, ridgeY, midZ),
+        roof * 0.86f, Vec3(0.f, 1.f, 1.f));
+    auto gableFace = [&](Vec3 a, Vec3 b, Vec3 c, Vec3 outward)
+    {
+        Vec3 normal = cross(b - a, c - a);
+        if (dot(normal, outward) < 0.f)
+        {
+            mesh.triangle(a, c, b, gable);
+        }
+        else
+        {
+            mesh.triangle(a, b, c, gable);
+        }
+    };
+    gableFace(Vec3(x0, eaveY, z0), Vec3(x0, ridgeY, midZ), Vec3(x0, eaveY, z1), Vec3(-1.f, 0.f, 0.f));
+    gableFace(Vec3(x1, eaveY, z1), Vec3(x1, ridgeY, midZ), Vec3(x1, eaveY, z0), Vec3(1.f, 0.f, 0.f));
+}
+
+void addHangar(Mesh& mesh, float x0, float x1, float z0, float z1, float wallTop, float ridgeY, bool doorOnNorth, Vec3 roof,
+    Vec3 wall)
+{
+    const Vec3 door(0.34f, 0.31f, 0.26f);
+    const Vec3 seam(0.22f, 0.20f, 0.17f);
+    const Vec3 glass(0.28f, 0.40f, 0.48f);
+    const Vec3 trim(0.70f, 0.66f, 0.56f);
+    mesh.addBoxPainted(Vec3(x0, 0.3f, z0), Vec3(x1, wallTop, z1), wall, Vec3(0.40f, 0.40f, 0.38f), wall);
+    addGableRoof(mesh, x0, x1, z0, z1, wallTop, ridgeY, roof, wall * 0.92f);
+
+    float doorZ = doorOnNorth ? z1 : z0;
+    float outward = doorOnNorth ? 1.f : -1.f;
+    float midX = 0.5f * (x0 + x1);
+    float doorHalf = 0.16f * (x1 - x0);
+    float doorTop = wallTop - 2.4f;
+    mesh.addBox(Vec3(midX - doorHalf, 0.35f, doorZ - 0.08f), Vec3(midX + doorHalf, doorTop, doorZ + 0.08f), door);
+    for (int seamIndex = -1; seamIndex <= 1; ++seamIndex)
+    {
+        float seamX = midX + static_cast<float>(seamIndex) * doorHalf * 0.48f;
+        mesh.addBox(Vec3(seamX - 0.12f, 0.4f, doorZ - 0.12f), Vec3(seamX + 0.12f, doorTop - 0.15f, doorZ + 0.12f), seam);
+    }
+    mesh.addBox(Vec3(midX - doorHalf - 0.35f, 0.35f, doorZ + outward * 0.02f),
+        Vec3(midX - doorHalf, doorTop + 0.25f, doorZ + outward * 0.18f), trim);
+    mesh.addBox(Vec3(midX + doorHalf, 0.35f, doorZ + outward * 0.02f),
+        Vec3(midX + doorHalf + 0.35f, doorTop + 0.25f, doorZ + outward * 0.18f), trim);
+
+    for (int i = 0; i < 4; ++i)
+    {
+        float x = x0 + 6.f + static_cast<float>(i) * ((x1 - x0 - 12.f) / 3.f);
+        mesh.addBox(Vec3(x, wallTop - 3.6f, z0 - 0.08f), Vec3(x + 3.2f, wallTop - 1.3f, z0 + 0.08f), glass);
+        mesh.addBox(Vec3(x, wallTop - 3.6f, z1 - 0.08f), Vec3(x + 3.2f, wallTop - 1.3f, z1 + 0.08f), glass);
+    }
+}
+
 } // namespace
 
 bool onAirfield(float x, float z)
@@ -285,10 +347,17 @@ Mesh makeModernWorld()
         float x = -80.f + static_cast<float>(step) * 46.f;
         mesh.addBox(Vec3(x, 0.29f, -0.6f), Vec3(x + 20.f, 0.36f, 0.6f), Vec3(0.9f, 0.88f, 0.7f));
     }
-    mesh.addBoxPainted(Vec3(-30.f, 0.3f, 70.f), Vec3(6.f, 18.f, 92.f), Vec3(0.55f, 0.56f, 0.58f), Vec3(0.4f, 0.4f, 0.42f), Vec3(0.5f, 0.52f, 0.54f));
-    mesh.addBox(Vec3(-26.f, 18.f, 74.f), Vec3(2.f, 24.f, 88.f), Vec3(0.25f, 0.34f, 0.4f));
-    mesh.addBoxPainted(Vec3(60.f, 0.3f, -130.f), Vec3(160.f, 11.f, -70.f), Vec3(0.45f, 0.26f, 0.18f), Vec3(0.4f, 0.4f, 0.38f), Vec3(0.5f, 0.48f, 0.42f));
-    mesh.addBoxPainted(Vec3(200.f, 0.3f, 90.f), Vec3(270.f, 8.f, 140.f), Vec3(0.32f, 0.34f, 0.36f), Vec3(0.4f, 0.4f, 0.38f), Vec3(0.46f, 0.47f, 0.45f));
+    const Vec3 towerWall(0.52f, 0.53f, 0.55f);
+    const Vec3 towerGlass(0.25f, 0.34f, 0.40f);
+    mesh.addBoxPainted(Vec3(-30.f, 0.3f, 70.f), Vec3(6.f, 18.f, 92.f), towerWall, Vec3(0.4f, 0.4f, 0.42f), towerWall);
+    mesh.addBox(Vec3(-28.f, 16.6f, 72.f), Vec3(4.f, 17.4f, 90.f), Vec3(0.38f, 0.39f, 0.41f));
+    mesh.addBox(Vec3(-26.f, 18.f, 74.f), Vec3(2.f, 23.2f, 88.f), towerGlass);
+    mesh.addBoxPainted(Vec3(-28.5f, 23.2f, 71.5f), Vec3(4.5f, 24.4f, 90.5f), Vec3(0.34f, 0.22f, 0.16f), Vec3(0.28f, 0.28f, 0.30f),
+        Vec3(0.36f, 0.24f, 0.18f));
+    mesh.addBox(Vec3(-13.2f, 24.4f, 80.4f), Vec3(-12.4f, 29.5f, 81.2f), Vec3(0.72f, 0.72f, 0.70f));
+    mesh.addBox(Vec3(-14.6f, 28.6f, 79.6f), Vec3(-11.0f, 29.1f, 82.0f), Vec3(0.78f, 0.22f, 0.16f));
+    addHangar(mesh, 60.f, 160.f, -130.f, -70.f, 8.2f, 15.4f, true, Vec3(0.50f, 0.27f, 0.18f), Vec3(0.54f, 0.51f, 0.44f));
+    addHangar(mesh, 200.f, 270.f, 90.f, 140.f, 6.2f, 11.8f, false, Vec3(0.32f, 0.35f, 0.38f), Vec3(0.50f, 0.50f, 0.48f));
 
     for (int i = 0; i < 42; ++i)
     {

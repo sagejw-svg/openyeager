@@ -32,7 +32,7 @@ this program.
 
 ## Feature table
 
-| Topic | 1991 game, from public notes | Open Yeager 0.6.13 | Gap |
+| Topic | 1991 game, from public notes | Open Yeager 0.6.14 | Gap |
 | --- | --- | --- | --- |
 | Flight model | Its own integrator, per-aircraft tables in the install | Sandbox forces. The six types differ by weight, stall, top speed, bank, fuel, spool, and altitude lapse. Hits cut thrust and controls and add drag, so a damaged plane is slower. `.FMD`/`.FME` still replace a historic mission | Feel is not matched. The six stand-ins are not the 1991 tables |
 | Stall | Warns and departs | An airborne flyable below its stall speed sets the flag, and the horn plays. The Arrow drill has no stall speed, so that flag can stay clear | Departure is still the same lift model |
