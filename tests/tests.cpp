@@ -912,6 +912,27 @@ void testFormatsAndFight()
     glowGuns.fire = true;
     yeager::stepSkirmish(glowFight, glowGuns, 0.02f);
     CHECK(!glowFight.bolts.empty());
+    int muzzle = 0;
+    for (const yeager::Fx& fx : glowFight.effects)
+    {
+        if (fx.kind == 7)
+        {
+            ++muzzle;
+        }
+    }
+    CHECK(muzzle == 2);
+    yeager::Mesh plainFlash = yeager::effectMesh(glowFight, yeager::Vec3(0.f, 0.f, 1.f), yeager::Vec3(0.f, 1.f, 0.f), false);
+    yeager::Mesh glowFlash = yeager::effectMesh(glowFight, yeager::Vec3(0.f, 0.f, 1.f), yeager::Vec3(0.f, 1.f, 0.f), true);
+    CHECK(glowFlash.vertices.size() > plainFlash.vertices.size() + 40);
+    int flashCore = 0;
+    for (const yeager::Vertex& vertex : glowFlash.vertices)
+    {
+        if (vertex.a > 0.60f && vertex.r > 0.95f && vertex.g > 0.90f)
+        {
+            ++flashCore;
+        }
+    }
+    CHECK(flashCore > 20);
     yeager::Mesh plainBolts = yeager::boltMesh(glowFight, false);
     yeager::Mesh glowBolts = yeager::boltMesh(glowFight, true);
     CHECK(plainBolts.vertices.size() >= 6);

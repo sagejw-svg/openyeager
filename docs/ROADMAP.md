@@ -82,6 +82,9 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.15 Modern gunfire throws a short star flash at each wing gun, with
+  a hot core. Press M, then hold Space. Classic (L) keeps the small square
+  spark.
 - [x] v0.6.14 Modern hangars have a pitched roof, a door facing the runway,
   and windows. The tower has a roof and an antenna. Press C to leave the
   cockpit and look beside the strip. Classic (L) keeps the plain boxes.
@@ -181,7 +184,8 @@ drawing, on by default, with L (or `--classic`) for the flat field:
 - A nose-camera panel of round, era-styled instruments driven by the flight
   model. Not the original cockpit bitmaps. K hides the text HUD.
 - Hit sparks, smoke, fire trails, debris, an explosion, a damage mark, and a
-  floating damage number. A modern kill adds a round fireball with a hot core.
+  floating damage number. Modern guns add a star muzzle flash. A modern kill
+  adds a round fireball with a hot core.
 
 Screenshots: [terrain-day.png](terrain-day.png), [terrain-dusk.png](terrain-dusk.png),
 [terrain-night.png](terrain-night.png), [cockpit.png](cockpit.png),

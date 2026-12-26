@@ -92,11 +92,11 @@ void fire(Skirmish& skirmish, const FlightState& state, int owner)
     for (float side : {-1.6f, 1.6f})
     {
         Fx flash;
-        flash.kind = 0;
+        flash.kind = 7;
         flash.position = state.position + forward * 3.2f + right * side;
         flash.color = Vec3(1.f, 0.92f, 0.45f);
-        flash.life = 0.04f;
-        flash.maxLife = 0.04f;
+        flash.life = 0.08f;
+        flash.maxLife = 0.08f;
         flash.size = 0.28f;
         skirmish.effects.push_back(flash);
     }
@@ -1103,6 +1103,26 @@ Mesh effectMesh(const Skirmish& skirmish, Vec3 cameraRight, Vec3 cameraUp, bool 
             disc(fx.position, size * 1.70f, Vec3(1.f, 0.38f, 0.08f), 0.34f * fade);
             disc(fx.position, size * 1.05f, Vec3(1.f, 0.52f, 0.12f), 0.62f * fade);
             disc(fx.position, size * 0.48f, Vec3(1.f, 0.92f, 0.55f), 0.90f * fade);
+            return;
+        }
+        if (glow && fx.kind == 7)
+        {
+            float fade = 1.f - age;
+            float reach = 1.15f + fade * 0.55f;
+            const int points = 8;
+            for (int i = 0; i < points; ++i)
+            {
+                float a0 = (static_cast<float>(i) / points) * 2.f * kPi;
+                float a1 = (static_cast<float>(i + 1) / points) * 2.f * kPi;
+                float mid = 0.5f * (a0 + a1);
+                float tip = (i % 2 == 0) ? reach : reach * 0.42f;
+                Vec3 rim = fx.position + right * (std::cos(a0) * reach * 0.22f) + up * (std::sin(a0) * reach * 0.22f);
+                Vec3 spike = fx.position + right * (std::cos(mid) * tip) + up * (std::sin(mid) * tip);
+                Vec3 next = fx.position + right * (std::cos(a1) * reach * 0.22f) + up * (std::sin(a1) * reach * 0.22f);
+                mesh.triangle(rim, spike, next, Vec3(1.f, 0.62f, 0.16f), 0.72f * fade);
+            }
+            disc(fx.position, reach * 0.38f, Vec3(1.f, 0.78f, 0.28f), 0.80f * fade);
+            disc(fx.position, reach * 0.16f, Vec3(1.f, 0.96f, 0.72f), 0.95f * fade);
             return;
         }
         Vec3 a = fx.position - right * size - up * size;

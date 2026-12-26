@@ -157,7 +157,7 @@ using GroundHeight = float (*)(float x, float z);
 void stepSkirmish(Skirmish& skirmish, const PilotInput& pilot, float dt, GroundHeight ground = nullptr);
 // Gun and missile streaks. glow adds a wider halo for the modern view.
 Mesh boltMesh(const Skirmish& skirmish, bool glow = false);
-// Combat particles. glow adds a round fireball core and halo on a kill.
+// Combat particles. glow adds a round fireball on a kill and a star muzzle flash.
 Mesh effectMesh(const Skirmish& skirmish, Vec3 cameraRight, Vec3 cameraUp, bool glow = false);
 
 } // namespace yeager
