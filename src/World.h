@@ -21,7 +21,9 @@ bool onAirfield(float x, float z);
 
 Mesh makeModernWorld();
 Mesh makeSkyDome(float hours, const Vec3& camera);
-Mesh makeClouds(float hours, float timeSeconds);
+// Round clustered cumulus facing the camera. Classic look does not draw these.
+Mesh makeClouds(float hours, float timeSeconds, Vec3 cameraRight = Vec3(1.f, 0.f, 0.f),
+    Vec3 cameraUp = Vec3(0.f, 1.f, 0.f));
 
 // Unlit runway edge and threshold lamps. Empty while the sun is high.
 Mesh makeRunwayLights(float hours);

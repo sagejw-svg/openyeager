@@ -859,6 +859,27 @@ void testFormatsAndFight()
     CHECK(yeager::sunDirection(0.f).y < 0.f);
     yeager::Mesh daySky = yeager::makeSkyDome(12.f, yeager::Vec3(0.f, 200.f, 0.f));
     yeager::Mesh nightSky = yeager::makeSkyDome(0.f, yeager::Vec3(0.f, 200.f, 0.f));
+    yeager::Mesh dayClouds = yeager::makeClouds(12.f, 0.f);
+    yeager::Mesh nightClouds = yeager::makeClouds(0.f, 0.f);
+    CHECK(dayClouds.vertices.size() > 4000);
+    CHECK(nightClouds.vertices.size() == dayClouds.vertices.size());
+    int roundPuffs = 0;
+    float dayCloudLit = 0.f;
+    float nightCloudLit = 0.f;
+    for (const yeager::Vertex& vertex : dayClouds.vertices)
+    {
+        if (vertex.a > 0.04f && vertex.a < 0.70f)
+        {
+            ++roundPuffs;
+        }
+        dayCloudLit += vertex.r + vertex.g + vertex.b;
+    }
+    for (const yeager::Vertex& vertex : nightClouds.vertices)
+    {
+        nightCloudLit += vertex.r + vertex.g + vertex.b;
+    }
+    CHECK(roundPuffs > 3000);
+    CHECK(dayCloudLit > nightCloudLit * 1.4f);
     yeager::Mesh panel = yeager::makeCockpit(yeager::Era::Vietnam);
     CHECK(daySky.vertices.size() > nightSky.vertices.size() + 40);
     int glareVerts = 0;

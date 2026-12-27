@@ -591,27 +591,68 @@ Mesh makeSkyDome(float hours, const Vec3& camera)
     return mesh;
 }
 
-Mesh makeClouds(float hours, float timeSeconds)
+Mesh makeClouds(float hours, float timeSeconds, Vec3 cameraRight, Vec3 cameraUp)
 {
     Mesh mesh;
+    Vec3 right = normalize(cameraRight);
+    Vec3 up = normalize(cameraUp);
+    if (length(right) < 0.5f)
+    {
+        right = Vec3(1.f, 0.f, 0.f);
+    }
+    if (length(up) < 0.5f)
+    {
+        up = Vec3(0.f, 1.f, 0.f);
+    }
     float cover = 0.55f + 0.25f * clampf(sunDirection(hours).y, 0.f, 1.f);
-    Vec3 color = lerpColor(Vec3(0.25f, 0.27f, 0.32f), Vec3(0.93f, 0.94f, 0.95f), smooth(-0.1f, 0.4f, sunDirection(hours).y));
-    for (int i = 0; i < 28; ++i)
+    Vec3 lit = lerpColor(Vec3(0.28f, 0.30f, 0.36f), Vec3(0.96f, 0.97f, 0.98f), smooth(-0.1f, 0.4f, sunDirection(hours).y));
+    Vec3 shade = lit * 0.72f;
+    auto puff = [&](Vec3 center, float radius, Vec3 color, float alpha)
+    {
+        const int slices = 14;
+        for (int i = 0; i < slices; ++i)
+        {
+            float a0 = (static_cast<float>(i) / slices) * 2.f * kPi;
+            float a1 = (static_cast<float>(i + 1) / slices) * 2.f * kPi;
+            Vec3 p0 = center + right * (std::cos(a0) * radius) + up * (std::sin(a0) * radius * 0.72f);
+            Vec3 p1 = center + right * (std::cos(a1) * radius) + up * (std::sin(a1) * radius * 0.72f);
+            mesh.triangle(center, p1, p0, color, alpha);
+        }
+    };
+    auto cloud = [&](Vec3 center, float radius, Vec3 color, float alpha)
+    {
+        puff(center, radius * 1.38f, color, alpha * 0.32f);
+        puff(center, radius, color, alpha);
+    };
+    for (int i = 0; i < 22; ++i)
     {
         float x = -3000.f + hash2(i, 4) * 6000.f + std::fmod(timeSeconds * (8.f + hash2(i, 1) * 10.f), 800.f);
         float z = -3000.f + hash2(i, 6) * 6000.f;
-        float y = 700.f + hash2(i, 2) * 500.f;
-        float w = 180.f + hash2(i, 8) * 260.f;
-        Vec3 center(x, y, z);
-        Vec3 a = center + Vec3(-w, 12.f, -w * 0.55f);
-        Vec3 b = center + Vec3(w, 8.f, -w * 0.4f);
-        Vec3 c = center + Vec3(w * 0.8f, 18.f, w * 0.6f);
-        Vec3 d = center + Vec3(-w * 0.7f, 14.f, w * 0.5f);
-        mesh.quad(a, b, c, d, color, Vec3(0.f, 1.f, 0.f), 0.42f * cover);
-        mesh.quad(a + Vec3(w * 0.15f, 16.f, 8.f), b + Vec3(10.f, 22.f, -6.f), c + Vec3(-8.f, 20.f, 4.f), d + Vec3(6.f, 18.f, 10.f),
-            color, Vec3(0.f, 1.f, 0.f), 0.28f * cover);
-        mesh.quad(a + Vec3(-w * 0.2f, -6.f, 12.f), b + Vec3(w * 0.1f, 4.f, 8.f), c + Vec3(4.f, 8.f, -10.f), d + Vec3(-6.f, 2.f, -8.f),
-            color * 0.85f, Vec3(0.f, 1.f, 0.f), 0.22f * cover);
+        float y = 680.f + hash2(i, 2) * 420.f;
+        float w = 160.f + hash2(i, 8) * 220.f;
+        Vec3 base(x, y, z);
+        cloud(base + Vec3(0.f, -18.f, 0.f), w * 0.42f, shade, 0.28f * cover);
+        for (int p = 0; p < 7; ++p)
+        {
+            float ox = (hash2(i, 20 + p) - 0.5f) * w * 0.85f;
+            float oz = (hash2(i, 40 + p) - 0.5f) * w * 0.42f;
+            float oy = (hash2(i, 60 + p) - 0.25f) * 55.f;
+            float radius = w * (0.18f + hash2(i, 80 + p) * 0.16f);
+            Vec3 color = oy > 8.f ? lit : lerpColor(shade, lit, 0.45f + oy / 80.f);
+            float alpha = (oy > 8.f ? 0.46f : 0.34f) * cover;
+            cloud(base + Vec3(ox, oy, oz), radius, color, alpha);
+        }
+    }
+    for (int i = 0; i < 10; ++i)
+    {
+        float x = -2800.f + hash2(i, 11) * 5600.f + std::fmod(timeSeconds * (4.f + hash2(i, 3) * 6.f), 600.f);
+        float z = -2800.f + hash2(i, 13) * 5600.f;
+        float y = 1180.f + hash2(i, 15) * 280.f;
+        float w = 220.f + hash2(i, 17) * 180.f;
+        Vec3 base(x, y, z);
+        cloud(base, w * 0.38f, lit, 0.22f * cover);
+        cloud(base + Vec3(w * 0.28f, 12.f, w * 0.08f), w * 0.26f, lit, 0.18f * cover);
+        cloud(base + Vec3(-w * 0.24f, -8.f, -w * 0.06f), w * 0.22f, shade, 0.16f * cover);
     }
     return mesh;
 }

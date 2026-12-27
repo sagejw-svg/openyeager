@@ -82,6 +82,9 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.16 Modern clouds are round clustered cumulus, with a thinner deck
+  higher up. Press C to leave the cockpit and look up. Classic (L) stays
+  the flat field with no clouds.
 - [x] v0.6.15 Modern gunfire throws a short star flash at each wing gun, with
   a hot core. Press M, then hold Space. Classic (L) keeps the small square
   spark.
@@ -180,7 +183,7 @@ drawing, on by default, with L (or `--classic`) for the flat field:
 
 - A heightmapped field, blended ground color, a runway, hangars, a tower,
   and trees. The heights are procedural. They are not a map from the libraries.
-- A sky dome with a sun, clouds, and altitude haze. T steps the clock.
+- A sky dome with a sun, round clustered clouds, and altitude haze. T steps the clock.
 - A nose-camera panel of round, era-styled instruments driven by the flight
   model. Not the original cockpit bitmaps. K hides the text HUD.
 - Hit sparks, smoke, fire trails, debris, an explosion, a damage mark, and a

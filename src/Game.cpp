@@ -1081,7 +1081,10 @@ int runGame(const GameConfig& config)
         if (!classic)
         {
             skyMesh = makeSkyDome(hour, eye);
-            cloudMesh = makeClouds(hour, clock);
+            Vec3 cloudLook = normalize(target - eye);
+            Vec3 cloudRight = normalize(cross(cloudLook, up));
+            Vec3 cloudUp = normalize(cross(cloudRight, cloudLook));
+            cloudMesh = makeClouds(hour, clock, cloudRight, cloudUp);
             frame.sky = &skyMesh;
             frame.clouds = &cloudMesh;
             frame.fogColor = hazeColor(hour, state.position.y);
