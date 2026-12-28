@@ -966,6 +966,35 @@ void testFormatsAndFight()
     CHECK(glowMinAlpha < 0.55f);
     CHECK(glowMinAlpha > 0.2f);
 
+    yeager::Skirmish burning = yeager::makeRangeDrill(yeager::builtinArrow());
+    burning.player.position = yeager::Vec3(0.f, 400.f, 0.f);
+    burning.player.orientation = yeager::Quat::identity();
+    burning.bandit.position = yeager::Vec3(80.f, 400.f, 0.f);
+    burning.banditHp = 50.f;
+    yeager::PilotInput burnCoast;
+    yeager::stepSkirmish(burning, burnCoast, 0.02f);
+    int flames = 0;
+    for (const yeager::Fx& fx : burning.effects)
+    {
+        if (fx.kind == 2)
+        {
+            ++flames;
+        }
+    }
+    CHECK(flames >= 1);
+    yeager::Mesh plainFlame = yeager::effectMesh(burning, yeager::Vec3(0.f, 0.f, 1.f), yeager::Vec3(0.f, 1.f, 0.f), false);
+    yeager::Mesh glowFlame = yeager::effectMesh(burning, yeager::Vec3(0.f, 0.f, 1.f), yeager::Vec3(0.f, 1.f, 0.f), true);
+    CHECK(glowFlame.vertices.size() > plainFlame.vertices.size() + 40);
+    int flameCore = 0;
+    for (const yeager::Vertex& vertex : glowFlame.vertices)
+    {
+        if (vertex.a > 0.55f && vertex.r > 0.95f && vertex.g > 0.85f)
+        {
+            ++flameCore;
+        }
+    }
+    CHECK(flameCore > 20);
+
     yeager::Skirmish boom = yeager::makeRangeDrill(yeager::builtinArrow());
     boom.player.position = yeager::Vec3(0.f, 400.f, 0.f);
     boom.player.orientation = yeager::Quat::identity();

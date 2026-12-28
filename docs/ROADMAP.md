@@ -82,6 +82,10 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.17 A damaged modern bandit leaves a round fire trail with a hot
+  core, in place of the square orange patches. Press M, hold Space until
+  BANDIT drops below 70, and watch the trail. Classic (L) keeps the square
+  flame.
 - [x] v0.6.16 Modern clouds are round clustered cumulus, with a thinner deck
   higher up. Press C to leave the cockpit and look up. Classic (L) stays
   the flat field with no clouds.
@@ -187,8 +191,9 @@ drawing, on by default, with L (or `--classic`) for the flat field:
 - A nose-camera panel of round, era-styled instruments driven by the flight
   model. Not the original cockpit bitmaps. K hides the text HUD.
 - Hit sparks, smoke, fire trails, debris, an explosion, a damage mark, and a
-  floating damage number. Modern guns add a star muzzle flash. A modern kill
-  adds a round fireball with a hot core.
+  floating damage number. Modern guns add a star muzzle flash. A damaged
+  modern bandit leaves a round fire trail. A modern kill adds a round
+  fireball with a hot core.
 
 Screenshots: [terrain-day.png](terrain-day.png), [terrain-dusk.png](terrain-dusk.png),
 [terrain-night.png](terrain-night.png), [cockpit.png](cockpit.png),
