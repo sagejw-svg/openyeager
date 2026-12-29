@@ -923,6 +923,20 @@ void testFormatsAndFight()
     }
     CHECK(smokeVerts >= 6);
     CHECK(smokeAlpha < 0.36f);
+    yeager::Mesh glowSmoke = yeager::effectMesh(hit, yeager::Vec3(0.f, 0.f, 1.f), yeager::Vec3(0.f, 1.f, 0.f), true);
+    CHECK(glowSmoke.vertices.size() > hitFx.vertices.size() + 40);
+    int smokeDisc = 0;
+    float glowSmokeAlpha = 1.f;
+    for (const yeager::Vertex& vertex : glowSmoke.vertices)
+    {
+        if (vertex.r > 0.35f && vertex.r < 0.65f && std::fabs(vertex.r - vertex.g) < 0.03f && vertex.a < 0.32f)
+        {
+            glowSmokeAlpha = std::min(glowSmokeAlpha, vertex.a);
+            ++smokeDisc;
+        }
+    }
+    CHECK(smokeDisc > 40);
+    CHECK(glowSmokeAlpha < 0.32f);
 
     yeager::Skirmish glowFight = yeager::makeRangeDrill(yeager::builtinArrow());
     glowFight.player.position = yeager::Vec3(0.f, 400.f, 0.f);
