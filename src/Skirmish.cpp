@@ -1113,6 +1113,14 @@ Mesh effectMesh(const Skirmish& skirmish, Vec3 cameraRight, Vec3 cameraUp, bool 
             disc(fx.position, size * 0.32f, Vec3(0.38f, 0.38f, 0.37f), 0.28f * fade);
             return;
         }
+        if (glow && fx.kind == 0)
+        {
+            float fade = 1.f - age;
+            disc(fx.position, size * 1.05f, Vec3(1.f, 0.38f, 0.06f), 0.48f * fade);
+            disc(fx.position, size * 0.58f, Vec3(1.f, 0.70f, 0.16f), 0.80f * fade);
+            disc(fx.position, size * 0.24f, Vec3(1.f, 0.95f, 0.68f), 0.96f * fade);
+            return;
+        }
         if (glow && fx.kind == 2)
         {
             float fade = 1.f - age;

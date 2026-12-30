@@ -937,6 +937,25 @@ void testFormatsAndFight()
     }
     CHECK(smokeDisc > 40);
     CHECK(glowSmokeAlpha < 0.32f);
+    int sparks = 0;
+    for (const yeager::Fx& fx : hit.effects)
+    {
+        if (fx.kind == 0)
+        {
+            ++sparks;
+        }
+    }
+    CHECK(sparks >= 8);
+    CHECK(glowSmoke.vertices.size() > hitFx.vertices.size() + 400);
+    int sparkCore = 0;
+    for (const yeager::Vertex& vertex : glowSmoke.vertices)
+    {
+        if (vertex.a > 0.70f && vertex.r > 0.95f && vertex.g > 0.90f && vertex.b > 0.55f && vertex.b < 0.80f)
+        {
+            ++sparkCore;
+        }
+    }
+    CHECK(sparkCore > 20);
 
     yeager::Skirmish glowFight = yeager::makeRangeDrill(yeager::builtinArrow());
     glowFight.player.position = yeager::Vec3(0.f, 400.f, 0.f);
