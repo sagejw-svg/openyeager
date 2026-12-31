@@ -33,7 +33,8 @@ Mesh makeScenery();
 Mesh makeDisc(int segments);
 
 // Translucent prop disc or jet exhaust, in world space. A jet below about
-// half throttle returns an empty mesh. Original geometry, not a converted model.
+// half throttle returns an empty mesh. Above about 82 percent the plume
+// lengthens and adds shock diamonds. Original geometry, not a converted model.
 Mesh makeEngineVisual(Vec3 position, Quat orientation, float throttle, bool jet, float timeSeconds);
 
 } // namespace yeager

@@ -82,6 +82,10 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.20 A modern jet at high throttle draws a longer exhaust with
+  shock diamonds. Press V until the era is a jet, hold X or the throttle
+  past about 82 percent, and press C for the close view. Classic (L) stays
+  without the plume.
 - [x] v0.6.19 A modern hit throws round sparks with a hot core, in place of
   the square orange patches. Press M, hold Space until a hit lands, and
   watch the sparks. Classic (L) keeps the square sparks.
@@ -200,6 +204,7 @@ drawing, on by default, with L (or `--classic`) for the flat field:
   floating damage number. Modern guns add a star muzzle flash. A modern hit
   throws round sparks and a round smoke puff. A damaged modern bandit leaves
   a round fire trail. A modern kill adds a round fireball with a hot core.
+  A modern jet at high throttle draws a longer exhaust with shock diamonds.
 
 Screenshots: [terrain-day.png](terrain-day.png), [terrain-dusk.png](terrain-dusk.png),
 [terrain-night.png](terrain-night.png), [cockpit.png](cockpit.png),

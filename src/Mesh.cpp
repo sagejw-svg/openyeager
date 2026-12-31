@@ -278,21 +278,51 @@ Mesh makeEngineVisual(Vec3 position, Quat orientation, float throttle, bool jet,
             return mesh;
         }
         float flicker = 0.85f + 0.15f * std::sin(timeSeconds * 47.f + position.x);
+        const bool burner = throttle > 0.82f;
         float lengthM = (1.4f + throttle * 6.5f) * flicker;
         float radius = 0.28f + throttle * 0.55f;
+        if (burner)
+        {
+            lengthM *= 1.28f;
+            radius *= 1.12f;
+        }
         Vec3 root = position - forward * 4.7f;
         Vec3 tip = root - forward * lengthM;
         Vec3 hot(1.f, 0.92f, 0.45f);
         Vec3 flame(1.f, 0.42f, 0.08f);
-        const int slices = 7;
+        Vec3 glow(1.f, 0.28f, 0.05f);
+        const int slices = 12;
         for (int i = 0; i < slices; ++i)
         {
             float a0 = (static_cast<float>(i) / slices) * 2.f * kPi + timeSeconds * 6.f;
             float a1 = (static_cast<float>(i + 1) / slices) * 2.f * kPi + timeSeconds * 6.f;
             Vec3 s0 = right * std::cos(a0) + up * std::sin(a0);
             Vec3 s1 = right * std::cos(a1) + up * std::sin(a1);
-            mesh.quad(root + s0 * 0.22f, root + s1 * 0.22f, tip + s1 * radius, tip + s0 * radius, flame, up, 0.55f);
-            mesh.quad(root, root, tip + s1 * radius * 0.35f, tip + s0 * radius * 0.35f, hot, up, 0.8f);
+            mesh.quad(root + s0 * 0.34f, root + s1 * 0.34f, tip + s1 * radius * 1.18f, tip + s0 * radius * 1.18f, glow, up, 0.28f);
+            mesh.quad(root + s0 * 0.22f, root + s1 * 0.22f, tip + s1 * radius, tip + s0 * radius, flame, up, 0.58f);
+            mesh.quad(root, root, tip + s1 * radius * 0.35f, tip + s0 * radius * 0.35f, hot, up, 0.84f);
+        }
+        if (burner)
+        {
+            Vec3 diamond(1.f, 0.96f, 0.78f);
+            Vec3 shock(0.72f, 0.86f, 1.f);
+            for (int node = 1; node <= 3; ++node)
+            {
+                float t = static_cast<float>(node) / 4.f;
+                Vec3 at = root - forward * (lengthM * t);
+                float rad = radius * (0.78f - t * 0.10f);
+                for (int i = 0; i < slices; ++i)
+                {
+                    float a0 = (static_cast<float>(i) / slices) * 2.f * kPi;
+                    float a1 = (static_cast<float>(i + 1) / slices) * 2.f * kPi;
+                    Vec3 p0 = at + right * (std::cos(a0) * rad) + up * (std::sin(a0) * rad);
+                    Vec3 p1 = at + right * (std::cos(a1) * rad) + up * (std::sin(a1) * rad);
+                    Vec3 c0 = at + right * (std::cos(a0) * rad * 0.42f) + up * (std::sin(a0) * rad * 0.42f);
+                    Vec3 c1 = at + right * (std::cos(a1) * rad * 0.42f) + up * (std::sin(a1) * rad * 0.42f);
+                    mesh.triangle(at, p1, p0, shock, 0.55f);
+                    mesh.triangle(at, c1, c0, diamond, 0.95f);
+                }
+            }
         }
         return mesh;
     }

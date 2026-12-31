@@ -1321,8 +1321,19 @@ void testSolidAircraft()
     CHECK(soft > 10);
     yeager::Mesh idleJet = yeager::makeEngineVisual(yeager::Vec3(0.f, 0.f, 0.f), yeager::Quat::identity(), 0.2f, true, 0.4f);
     CHECK(idleJet.vertices.empty());
+    yeager::Mesh cruiseJet = yeager::makeEngineVisual(yeager::Vec3(0.f, 0.f, 0.f), yeager::Quat::identity(), 0.6f, true, 0.4f);
+    CHECK(cruiseJet.vertices.size() > 12);
     yeager::Mesh burner = yeager::makeEngineVisual(yeager::Vec3(0.f, 0.f, 0.f), yeager::Quat::identity(), 0.9f, true, 0.4f);
-    CHECK(burner.vertices.size() > 12);
+    CHECK(burner.vertices.size() > cruiseJet.vertices.size() + 40);
+    int diamonds = 0;
+    for (const yeager::Vertex& vertex : burner.vertices)
+    {
+        if (vertex.a > 0.70f && vertex.r > 0.95f && vertex.g > 0.90f && vertex.b > 0.70f)
+        {
+            ++diamonds;
+        }
+    }
+    CHECK(diamonds > 20);
     int lit = 0;
     for (const yeager::Vertex& vertex : body.vertices)
     {
