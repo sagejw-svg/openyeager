@@ -1213,6 +1213,31 @@ void testSynth()
         muteEnergy += std::fabs(sample);
     }
     CHECK(muteEnergy < 0.001f);
+
+    yeager::Synth cruiseSynth;
+    yeager::Synth burnSynth;
+    yeager::AudioFrame cruise;
+    cruise.era = 2;
+    cruise.throttle = 0.70f;
+    cruise.airspeedMps = 180.f;
+    yeager::AudioFrame burn = cruise;
+    burn.throttle = 0.96f;
+    float cruiseBuf[2048];
+    float burnBuf[2048];
+    for (int block = 0; block < 8; ++block)
+    {
+        cruiseSynth.mix(cruiseBuf, 2048, cruise);
+        burnSynth.mix(burnBuf, 2048, burn);
+    }
+    float cruiseEnergy = 0.f;
+    float burnEnergy = 0.f;
+    for (int i = 0; i < 2048; ++i)
+    {
+        cruiseEnergy += std::fabs(cruiseBuf[i]);
+        burnEnergy += std::fabs(burnBuf[i]);
+    }
+    CHECK(burnEnergy > cruiseEnergy * 1.15f);
+    CHECK(burnSynth.engineEnergy(burn) > cruiseSynth.engineEnergy(cruise));
 }
 
 void testLiveGauges()

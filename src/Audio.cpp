@@ -48,6 +48,8 @@ Synth::Synth()
     , m_windHp(0.f)
     , m_windLp(0.f)
     , m_roar(0.f)
+    , m_burnPhase(0.f)
+    , m_burnNoise(0.f)
     , m_cabin(0.f)
     , m_dcL(0.f)
     , m_dcR(0.f)
@@ -78,7 +80,12 @@ float Synth::engineEnergy(const AudioFrame& frame) const
     {
         return 0.15f + frame.throttle * 0.7f + speed * 0.0015f;
     }
-    return 0.2f + frame.throttle * 0.65f + speed * 0.002f;
+    float energy = 0.2f + frame.throttle * 0.65f + speed * 0.002f;
+    if (frame.throttle > 0.82f)
+    {
+        energy += (frame.throttle - 0.82f) * 1.4f;
+    }
+    return energy;
 }
 
 void Synth::mix(float* destination, int frames, AudioFrame& frame)
@@ -234,7 +241,21 @@ void Synth::mixStereo(float* interleaved, int frames, AudioFrame& frame)
             float whine = std::sin(m_whine * kTwoPi);
             float turbine = std::sin(m_turbine * kTwoPi);
             m_roar += (white - m_roar) * (0.04f + frame.throttle * 0.22f);
-            float afterburn = frame.throttle > 0.82f ? m_roar * (frame.throttle - 0.82f) * 3.5f : 0.f;
+            float afterburn = 0.f;
+            if (frame.throttle > 0.82f)
+            {
+                float burn = (frame.throttle - 0.82f) / 0.18f;
+                if (burn > 1.f)
+                {
+                    burn = 1.f;
+                }
+                m_burnPhase += (52.f + burn * 22.f) / rate;
+                wrap(m_burnPhase);
+                m_burnNoise += (white - m_burnNoise) * 0.16f;
+                float rumble = std::sin(m_burnPhase * kTwoPi);
+                float crackle = m_burnNoise * (0.55f + 0.45f * std::fabs(white));
+                afterburn = rumble * 0.28f * burn + crackle * 0.62f * burn + m_roar * burn * 1.15f;
+            }
             engine = whine * 0.14f + turbine * 0.08f + m_roar * (0.35f + frame.throttle * 0.9f) + afterburn;
         }
         m_pop *= 0.992f;

@@ -93,6 +93,8 @@ private:
     float m_windHp;
     float m_windLp;
     float m_roar;
+    float m_burnPhase;
+    float m_burnNoise;
     float m_cabin;
     float m_dcL;
     float m_dcR;

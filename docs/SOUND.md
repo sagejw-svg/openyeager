@@ -15,7 +15,8 @@ Each tone has its own phase accumulator. A prop is a crank fundamental, a
 V-12 firing rate (`rpm * 6`), a four-blade pass (`rpm * 4`), and an exhaust
 crackle. Throttle and G change the load. Chopping the throttle pops. A jet
 is a low-passed roar plus compressor and turbine whines on separate phases,
-with spool lag and an afterburner rumble above 82 percent throttle. Wind is
+with spool lag. Above 82 percent throttle the afterburner adds a low rumble,
+a crackle, and a heavier roar. Wind is
 band-passed noise scaled with airspeed squared, plus angle-of-attack buffet
 and a stall rumble. The nose cockpit low-passes that bed; chase view leaves
 it brighter.
@@ -29,7 +30,7 @@ a short 1.8 kHz tick. None of this is a sample from the 1991 game.
 
 | Sound | What drives it |
 | --- | --- |
-| Engine | A prop is crank, firing, and blade-pass. A jet is roar plus two whines. |
+| Engine | A prop is crank, firing, and blade-pass. A jet is roar plus two whines. Past about 82 percent throttle the jet adds an afterburner rumble. |
 | Wind | Band-passed noise grows with airspeed squared, G, and angle of attack. |
 | Guns | One transient per round, about 13/s for .50 cal and 8/s for cannon. |
 | Hit | A thud when you are hit, and a ping when your rounds hit the bandit. |
