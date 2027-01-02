@@ -1238,6 +1238,44 @@ void testSynth()
     }
     CHECK(burnEnergy > cruiseEnergy * 1.15f);
     CHECK(burnSynth.engineEnergy(burn) > cruiseSynth.engineEnergy(cruise));
+
+    yeager::Synth mgIdleSynth;
+    yeager::Synth mgFireSynth;
+    yeager::Synth cannonIdleSynth;
+    yeager::Synth cannonFireSynth;
+    yeager::AudioFrame mgIdle;
+    mgIdle.era = 0;
+    mgIdle.throttle = 0.4f;
+    yeager::AudioFrame mgFire = mgIdle;
+    mgFire.trigger = true;
+    yeager::AudioFrame cannonIdle = mgIdle;
+    cannonIdle.era = 2;
+    yeager::AudioFrame cannonFire = cannonIdle;
+    cannonFire.trigger = true;
+    float mgIdleBuf[4096];
+    float mgFireBuf[4096];
+    float cannonIdleBuf[4096];
+    float cannonFireBuf[4096];
+    mgIdleSynth.mix(mgIdleBuf, 4096, mgIdle);
+    mgFireSynth.mix(mgFireBuf, 4096, mgFire);
+    cannonIdleSynth.mix(cannonIdleBuf, 4096, cannonIdle);
+    cannonFireSynth.mix(cannonFireBuf, 4096, cannonFire);
+    float mgIdlePeak = 0.f;
+    float mgFirePeak = 0.f;
+    float cannonIdleEnergy = 0.f;
+    float cannonFireEnergy = 0.f;
+    float differ = 0.f;
+    for (int i = 0; i < 4096; ++i)
+    {
+        mgIdlePeak = std::max(mgIdlePeak, std::fabs(mgIdleBuf[i]));
+        mgFirePeak = std::max(mgFirePeak, std::fabs(mgFireBuf[i]));
+        cannonIdleEnergy += std::fabs(cannonIdleBuf[i]);
+        cannonFireEnergy += std::fabs(cannonFireBuf[i]);
+        differ += std::fabs(mgFireBuf[i] - cannonFireBuf[i]);
+    }
+    CHECK(mgFirePeak > mgIdlePeak * 1.4f);
+    CHECK(cannonFireEnergy > cannonIdleEnergy + 4.f);
+    CHECK(differ > 20.f);
 }
 
 void testLiveGauges()

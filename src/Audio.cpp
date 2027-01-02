@@ -56,6 +56,7 @@ Synth::Synth()
     , m_prevL(0.f)
     , m_prevR(0.f)
     , m_round(0.f)
+    , m_gunPhase(0.f)
     , m_enemyRound(0.f)
     , m_gunClock(0.f)
     , m_enemyClock(0.f)
@@ -105,6 +106,7 @@ void Synth::mixStereo(float* interleaved, int frames, AudioFrame& frame)
         if (m_round < 0.2f)
         {
             m_round = 1.f;
+            m_gunPhase = 0.f;
         }
     }
     if (frame.enemyGun)
@@ -288,6 +290,7 @@ void Synth::mixStereo(float* interleaved, int frames, AudioFrame& frame)
             {
                 m_gunClock -= interval;
                 m_round = 1.f;
+                m_gunPhase = 0.f;
             }
         }
         else
@@ -297,9 +300,21 @@ void Synth::mixStereo(float* interleaved, int frames, AudioFrame& frame)
         float shot = 0.f;
         if (m_round > 0.001f)
         {
-            float body = prop ? (white * 0.9f + 0.25f) : (white * 0.45f + std::sin(m_round * 90.f) * 0.7f);
-            shot += body * m_round;
-            m_round *= prop ? 0.90f : 0.86f;
+            m_gunPhase += (prop ? 2100.f : 62.f) / rate;
+            wrap(m_gunPhase);
+            if (prop)
+            {
+                float crack = white * 1.20f + std::sin(m_gunPhase * kTwoPi) * 0.42f;
+                shot += crack * m_round * 1.20f;
+                m_round *= 0.84f;
+            }
+            else
+            {
+                float thump = std::sin(m_gunPhase * kTwoPi);
+                float body = thump * 1.35f + white * 0.22f;
+                shot += body * m_round * 1.85f;
+                m_round *= 0.994f;
+            }
         }
         if (frame.enemyGun || m_enemyRound > 0.01f)
         {

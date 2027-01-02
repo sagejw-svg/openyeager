@@ -32,7 +32,7 @@ this program.
 
 ## Feature table
 
-| Topic | 1991 game, from public notes | Open Yeager 0.6.21 | Gap |
+| Topic | 1991 game, from public notes | Open Yeager 0.6.22 | Gap |
 | --- | --- | --- | --- |
 | Flight model | Its own integrator, per-aircraft tables in the install | Sandbox forces. The six types differ by weight, stall, top speed, bank, fuel, spool, and altitude lapse. Hits cut thrust and controls and add drag, so a damaged plane is slower. `.FMD`/`.FME` still replace a historic mission | Feel is not matched. The six stand-ins are not the 1991 tables |
 | Stall | Warns and departs | An airborne flyable below its stall speed sets the flag, and the horn plays. The Arrow drill has no stall speed, so that flag can stay clear | Departure is still the same lift model |
@@ -46,7 +46,7 @@ this program.
 | Cockpit | Bitmap panels per era | Original round gauges: airspeed, two-hand altimeter, compass card, attitude, turn-and-slip, vertical speed, RPM, G, fuel, ammo. L hides them | Not the 1991 bitmaps |
 | Missions | About fifty, own win tests | List of `scenario.bin`. Win is "hostiles destroyed" | Win bytecode is x86 and is not run |
 | Opponent names | Class table in `YEAGER.EXE` | Class id in the log. Bandit uses the other flyable type of the era | Table is not parsed. The exe is not run |
-| Sound | `.DRV` code synthesizes tones. `.SNG` is music | Original prop or jet synth, wind, guns, hits, explosion, stall horn, warning tone. A jet past about 82 percent throttle adds a low afterburner rumble. F6/F7/F8 | Library drivers are not executed, so the user's original sounds are not played |
+| Sound | `.DRV` code synthesizes tones. `.SNG` is music | Original prop or jet synth, wind, guns, hits, explosion, stall horn, warning tone. A jet past about 82 percent throttle adds a low afterburner rumble. Machine guns crack; cannon rounds thump. F6/F7/F8 | Library drivers are not executed, so the user's original sounds are not played |
 | Builder | In the original, a mission builder | Era, foe count, and which plane of the pair you fly (N) | Not the original builder |
 | Campaign | A point table and saved progress | A win adds 100 plus HP left. The total is in `campaign.txt` | Not the 1991 table |
 | Replay | Recorded flights | F5 plays the last minute and a half of this fight, then F5 returns to live | Not a 1991 film, and it is not saved to disk |

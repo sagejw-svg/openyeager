@@ -22,7 +22,8 @@ and a stall rumble. The nose cockpit low-passes that bed; chase view leaves
 it brighter.
 
 Guns are a transient per round: about 13 per second for the .50 cal battery,
-about 8 per second and lower for a cannon. A hit on the bandit is a short
+with a short high crack, and about 8 per second for a cannon, with a lower
+thump that lasts a little longer. A hit on the bandit is a short
 ping. An explosion is a crack plus a low boom, quieter and later with
 distance. Another airplane is panned and Doppler-shifted from its bearing
 and closing speed. The warning tone is a fixed 880 Hz beep. A menu click is
@@ -32,7 +33,7 @@ a short 1.8 kHz tick. None of this is a sample from the 1991 game.
 | --- | --- |
 | Engine | A prop is crank, firing, and blade-pass. A jet is roar plus two whines. Past about 82 percent throttle the jet adds an afterburner rumble. |
 | Wind | Band-passed noise grows with airspeed squared, G, and angle of attack. |
-| Guns | One transient per round, about 13/s for .50 cal and 8/s for cannon. |
+| Guns | One transient per round. Machine guns crack about 13/s. Cannon rounds thump about 8/s. |
 | Hit | A thud when you are hit, and a ping when your rounds hit the bandit. |
 | Explosion | A crack plus a low boom, delayed and quieter with distance. |
 | Stall | Extra rumble while the flight model reports a stall. |

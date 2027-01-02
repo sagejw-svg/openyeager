@@ -82,6 +82,9 @@ are in. See the checklist.
   has guns only.
 - [x] v0.4.0 Hits reduce thrust and control authority. A debrief line shows
   HP and ammo remaining after the bandit goes down.
+- [x] v0.6.22 Machine guns crack in a short burst, and cannon rounds thump
+  lower and longer. Press M, hold Space, then V to switch era and hear the
+  difference. F8 mutes.
 - [x] v0.6.21 A jet past about 82 percent throttle adds a low afterburner
   rumble and crackle on top of the turbine roar. Press V until the era is a
   jet, hold X or the throttle past that point, and listen. F8 mutes.

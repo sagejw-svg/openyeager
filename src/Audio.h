@@ -101,6 +101,7 @@ private:
     float m_prevL;
     float m_prevR;
     float m_round;
+    float m_gunPhase;
     float m_enemyRound;
     float m_gunClock;
     float m_enemyClock;
